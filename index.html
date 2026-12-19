@@ -1,0 +1,699 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ACEPOINT</title>
+<meta name="claude:search" content="ACEPOINT es una web de tenis que enseña cada golpe paso a paso: derecha, revés a dos manos, saque, volea, remate y globo, con dibujos del jugador de lado, los pies vistos desde arriba y una animación del golpe completo. Incluye un análisis en cámara lenta del golpe más famoso de seis leyendas, una portada interactiva donde golpeas la pelota y una galería de fotos de Wimbledon, Roland Garros, el US Open, el Open de Australia, Madrid, Barcelona, la Copa Davis y las Finales ATP.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#0f1a13);
+--ink:light-dark(#14201a,#eef3ef);
+--soft:light-dark(#4a5a50,#b5c4ba);
+--grass:light-dark(#1f6b3a,#174f2b);
+--grass2:light-dark(#2a8048,#1d5f34);
+--purple:light-dark(#4b1f6f,#3a1758);
+--lav:light-dark(#f3eef8,#1b1424);
+--ball:#d7e83b;
+--card:light-dark(#ffffff,#16241b);
+--line:light-dark(#dfe6e1,#2a3a30)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-behavior:smooth;scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"DM Serif Display",Georgia,serif;font-weight:400;line-height:1.05;margin:0}
+h2{font-size:clamp(32px,4.5vw,48px)}
+h3{font-size:26px}
+p{margin:0}
+a{color:inherit}
+img,svg{max-width:100%;display:block}
+button{font:inherit;cursor:pointer}
+:focus-visible{outline:3px solid var(--ball);outline-offset:2px}
+.band{padding-block:clamp(40px,6vw,88px);padding-left:max(5vw,16px);padding-right:max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+.lead{font-size:17px;color:var(--soft);max-width:62ch;margin-top:14px}
+
+/* Navegación */
+nav{position:sticky;top:0;z-index:10;background:var(--purple);color:#fff}
+nav .wrap{display:flex;align-items:center;gap:20px;padding:10px max(5vw,16px);flex-wrap:wrap}
+.logo{font-family:"DM Serif Display",Georgia,serif;font-size:26px;text-decoration:none;display:flex;align-items:center;gap:10px;margin-right:auto}
+.logo i{width:20px;height:20px;border-radius:50%;background:var(--ball);display:inline-block;box-shadow:inset -4px -3px 0 #b8c82a}
+nav ul{list-style:none;margin:0;padding:0;display:flex;gap:4px;flex-wrap:wrap}
+nav ul a{display:inline-flex;align-items:center;min-height:44px;padding:0 12px;border-radius:22px;text-decoration:none;font-weight:600;font-size:15px}
+nav ul a:hover{background:rgba(255,255,255,.14)}
+
+/* Portada */
+.hero{background:var(--grass);color:#fff;padding-bottom:0;overflow:hidden}
+.hero .wrap{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:clamp(20px,4vw,56px);align-items:center}
+.hero h1{font-size:clamp(40px,6vw,52px)}
+.hero .lead{color:#dcefe2}
+.btns{display:flex;gap:12px;flex-wrap:wrap;margin-top:26px}
+.btn{display:inline-flex;align-items:center;min-height:48px;padding:0 22px;border-radius:24px;font-weight:700;text-decoration:none;transition:transform .2s}
+.btn:hover{transform:translateY(-2px)}
+.btn.y{background:var(--ball);color:#1b2a10}
+.btn.o{border:2px solid #fff;color:#fff}
+.hero .txt{padding-bottom:clamp(24px,4vw,64px)}
+.play{position:relative;display:block;width:100%;padding:0;border:0;background:none;margin-bottom:-4px;touch-action:manipulation}
+.play svg{width:100%;height:auto}
+.chip{position:absolute;left:50%;top:14px;transform:translateX(-50%);background:#fff;color:#2a1240;font-weight:700;font-size:14px;padding:6px 14px;border-radius:20px;white-space:nowrap;pointer-events:none}
+.score{position:absolute;right:14px;top:14px;background:var(--purple);color:#fff;font-weight:700;font-size:14px;padding:6px 12px;border-radius:20px;pointer-events:none}
+@media(max-width:760px){.hero .wrap{grid-template-columns:minmax(0,1fr)}}
+
+/* Golpes */
+.strokes{background:var(--purple);color:#fff}
+.strokes .lead{color:#e0d4ec}
+.tabs{display:flex;gap:8px;flex-wrap:wrap;margin-top:28px}
+.tabs button{min-height:44px;padding:0 18px;border-radius:22px;border:2px solid rgba(255,255,255,.4);background:transparent;color:#fff;font-weight:700;font-size:15px}
+.tabs button:hover{border-color:#fff}
+.tabs button[aria-selected=true]{background:var(--ball);border-color:var(--ball);color:#1b2a10}
+.viewer{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:clamp(16px,3vw,32px);margin-top:22px;background:rgba(255,255,255,.07);border-radius:22px;padding:clamp(12px,2.4vw,26px);align-items:start}
+@media(max-width:860px){.viewer{grid-template-columns:minmax(0,1fr)}}
+.stage{width:100%;height:auto;border-radius:16px;background:#2a8048}
+.panel{display:flex;flex-direction:column;gap:14px}
+.count{font-weight:700;color:var(--ball);font-size:15px}
+.panel h3{font-size:clamp(26px,3vw,34px)}
+.panel p{color:#ece4f3;font-size:16.5px}
+.key{background:rgba(215,232,59,.14);border-radius:12px;padding:12px 14px;font-size:15px}
+.key b{color:var(--ball)}
+.dots{display:flex;gap:6px;flex-wrap:wrap}
+.dots button{width:36px;height:36px;border-radius:50%;border:2px solid rgba(255,255,255,.4);background:transparent;color:#fff;font-weight:700;font-size:14px;padding:0}
+.dots button.on{background:#fff;color:#2a1240;border-color:#fff}
+.dots button.done{border-color:#fff}
+.dots .film{width:auto;padding:0 12px;border-radius:18px}
+.nav2{display:flex;gap:10px;flex-wrap:wrap}
+.nav2 button{min-height:48px;padding:0 20px;border-radius:24px;font-weight:700;border:2px solid #fff;background:transparent;color:#fff}
+.nav2 button.main{background:var(--ball);border-color:var(--ball);color:#1b2a10}
+.nav2 button:disabled{opacity:.4;cursor:default}
+.slow{display:flex;align-items:center;gap:10px;font-size:15px;min-height:44px}
+.vid{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 16px;border-radius:22px;background:#fff;color:#2a1240;font-weight:700;text-decoration:none;align-self:flex-start}
+.vid:hover{background:var(--ball)}
+.who{font-size:14px;color:#d8cbe6}
+.slow input{width:22px;height:22px;accent-color:var(--ball)}
+[hidden]{display:none!important}
+
+/* Leyendas */
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,270px),1fr));gap:18px;margin-top:34px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;overflow:hidden;transition:transform .25s,box-shadow .25s}
+.card:hover{transform:translateY(-6px);box-shadow:0 14px 30px rgba(20,40,25,.18)}
+.card .top{display:flex;align-items:center;gap:14px;padding:18px;background:var(--lav)}
+.card .badge{flex:none;width:58px;height:58px;border-radius:50%;background:var(--purple);color:#fff;display:grid;place-items:center;font-family:"DM Serif Display",Georgia,serif;font-size:22px}
+.card .top small{display:block;color:var(--soft);font-size:14px}
+.card .body{padding:18px}
+.big{font-family:"DM Serif Display",Georgia,serif;font-size:48px;line-height:1;color:var(--grass2)}
+.big span{font:600 14px Inter,sans-serif;color:var(--soft);margin-left:6px}
+.card ul{margin:12px 0 0;padding-left:18px;color:var(--soft);font-size:15px}
+.card li{margin-bottom:4px}
+.bars{margin-top:44px;background:var(--lav);border-radius:18px;padding:clamp(18px,3vw,32px)}
+.bars h3{margin-bottom:18px}
+.row{display:grid;grid-template-columns:9em minmax(0,1fr) 2.5em;gap:12px;align-items:center;margin-bottom:10px;font-size:15px}
+.track{height:16px;background:var(--line);border-radius:8px;overflow:hidden}
+.fill{height:100%;background:var(--grass2);border-radius:8px}
+.row b{text-align:right}
+.note{font-size:13px;color:var(--soft);margin-top:12px}
+
+/* Galería */
+.gal{background:var(--grass);color:#fff}
+.gal .lead{color:#dcefe2}
+.gtop{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;flex-wrap:wrap}
+.gbtns{display:flex;gap:10px}
+.gbtns button{width:48px;height:48px;border-radius:50%;border:2px solid #fff;background:transparent;color:#fff;font-size:22px}
+.gbtns button:hover{background:var(--ball);color:#1b2a10;border-color:var(--ball)}
+.slides{display:flex;gap:18px;overflow-x:auto;scroll-snap-type:x mandatory;margin-top:30px;padding-bottom:12px;scrollbar-color:var(--ball) transparent}
+.slide{flex:0 0 min(86%,460px);scroll-snap-align:start;margin:0}
+.slide img{width:100%;height:auto;aspect-ratio:3/2;object-fit:cover;border-radius:18px;background:#174f2b}
+.slide figcaption{margin-top:10px;display:grid;gap:2px}
+.slide figcaption b{font-family:"DM Serif Display",Georgia,serif;font-weight:400;font-size:24px}
+.slide figcaption span{color:#dcefe2}
+.slide figcaption small{font-size:13px;color:#b9dcc4}
+
+footer{background:var(--purple);color:#e0d4ec}
+footer .wrap{display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap;align-items:center}
+footer .logo{color:#fff}
+@media(prefers-reduced-motion:reduce){.card,.btn{transition:none}html{scroll-behavior:auto}}
+</style>
+</head>
+<body>
+
+<nav>
+  <div class="wrap">
+    <a class="logo" href="#inicio"><i></i>ACEPOINT</a>
+    <ul>
+      <li><a href="#golpes">Golpes</a></li>
+      <li><a href="#leyendas">Leyendas</a></li>
+      <li><a href="#analisis">Análisis</a></li>
+      <li><a href="#galeria">Galería</a></li>
+    </ul>
+  </div>
+</nav>
+
+<header class="band hero" id="inicio">
+  <div class="wrap">
+    <div class="txt">
+      <h1>Aprende cada golpe del tenis, paso a paso</h1>
+      <p class="lead">Derecha, revés, saque, volea, remate y globo. Primero cada posición quieta y bien explicada, y después el golpe completo en movimiento.</p>
+      <div class="btns">
+        <a class="btn y" href="#golpes">Empezar por la derecha</a>
+        <a class="btn o" href="#leyendas">Conoce a las leyendas</a>
+      </div>
+    </div>
+    <button class="play" id="play" aria-label="Golpear la pelota">
+      <svg viewBox="0 0 600 420" aria-hidden="true">
+        <defs>
+          <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2f8a50"/><stop offset="1" stop-color="#1f6b3a"/></linearGradient>
+          <clipPath id="cc"><polygon points="150,90 450,90 590,420 10,420"/></clipPath>
+        </defs>
+        <rect width="600" height="420" fill="url(#sky)"/>
+        <rect x="0" y="40" width="600" height="50" fill="#4b1f6f"/>
+        <rect x="0" y="40" width="600" height="8" fill="#5e2b87"/>
+        <g clip-path="url(#cc)">
+          <rect width="600" height="420" fill="#3c9a5a"/>
+          <rect x="0" y="90" width="600" height="40" fill="#43a362"/>
+          <rect x="0" y="175" width="600" height="55" fill="#43a362"/>
+          <rect x="0" y="290" width="600" height="70" fill="#43a362"/>
+        </g>
+        <g fill="none" stroke="#f4f8f2" stroke-width="3" stroke-linejoin="round">
+          <polygon points="165,100 435,100 560,405 40,405"/>
+          <line x1="195" y1="100" x2="100" y2="405"/>
+          <line x1="405" y1="100" x2="500" y2="405"/>
+          <line x1="188" y1="155" x2="412" y2="155"/>
+          <line x1="120" y1="335" x2="480" y2="335"/>
+          <line x1="300" y1="155" x2="300" y2="335"/>
+        </g>
+        <rect x="108" y="212" width="384" height="40" fill="#0f2a18" opacity=".18"/>
+        <g stroke="#e9efe6" stroke-width="1" opacity=".55">
+          <line x1="108" y1="222" x2="492" y2="222"/><line x1="108" y1="232" x2="492" y2="232"/><line x1="108" y1="242" x2="492" y2="242"/>
+        </g>
+        <rect x="106" y="208" width="388" height="6" fill="#fff"/>
+        <rect x="100" y="204" width="8" height="52" fill="#2a1240"/>
+        <rect x="492" y="204" width="8" height="52" fill="#2a1240"/>
+        <ellipse id="hs" cx="0" cy="0" rx="22" ry="7" fill="#123a20" opacity=".5"/>
+        <g id="hb">
+          <circle r="18" fill="#d7e83b"/>
+          <path d="M-18 0 a18 18 0 0 0 36 0" fill="#b8c82a"/>
+          <path d="M-14 -11 q14 11 0 22 M14 -11 q-14 11 0 22" stroke="#fff" stroke-width="2.5" fill="none"/>
+          <circle cx="-7" cy="-8" r="4" fill="#f3fb9a"/>
+        </g>
+        <g id="hr">
+          <g transform="translate(0 -70)">
+            <ellipse rx="34" ry="44" fill="#eaf3e6" fill-opacity=".25" stroke="#4b1f6f" stroke-width="7"/>
+            <g stroke="#f4f8f2" stroke-width="1.2" opacity=".85">
+              <line x1="-20" y1="-36" x2="-20" y2="36"/><line x1="-10" y1="-42" x2="-10" y2="42"/><line x1="0" y1="-44" x2="0" y2="44"/><line x1="10" y1="-42" x2="10" y2="42"/><line x1="20" y1="-36" x2="20" y2="36"/>
+              <line x1="-30" y1="-20" x2="30" y2="-20"/><line x1="-33" y1="-6" x2="33" y2="-6"/><line x1="-33" y1="8" x2="33" y2="8"/><line x1="-30" y1="22" x2="30" y2="22"/>
+            </g>
+            <rect x="-5" y="44" width="10" height="34" rx="4" fill="#2a1240"/>
+            <rect x="-6" y="64" width="12" height="30" rx="5" fill="#f4f8f2"/>
+          </g>
+        </g>
+      </svg>
+      <span class="chip" id="chip">Haz clic o toca la pista para golpear</span>
+      <span class="score" id="score">Golpes: 0</span>
+    </button>
+  </div>
+</header>
+
+<section class="band strokes" id="golpes">
+  <div class="wrap">
+    <h2>Los golpes, paso a paso</h2>
+    <p class="lead">Elige un golpe. Primero verás cada posición quieta, con el jugador de lado y los pies vistos desde arriba en la esquina. Al final, el golpe completo en movimiento. Jugador diestro.</p>
+    <div class="vw" id="vw-golpes"></div>
+  </div>
+</section>
+
+<section class="band legends" id="leyendas">
+  <div class="wrap">
+    <h2>Las leyendas que cambiaron el tenis</h2>
+    <p class="lead">Seis campeones que marcaron una época. Sus títulos de Grand Slam individuales, de un vistazo.</p>
+    <div class="grid" id="cards"></div>
+    <div class="bars">
+      <h3>Títulos de Grand Slam individuales</h3>
+      <div id="bars"></div>
+      <p class="note">Datos hasta finales de 2025.</p>
+    </div>
+  </div>
+</section>
+
+<section class="band strokes" id="analisis">
+  <div class="wrap">
+    <h2>Las leyendas, en cámara lenta</h2>
+    <p class="lead">El golpe más famoso de cada leyenda, descompuesto paso a paso y en cámara lenta. Son dibujos que imitan su estilo, no vídeos reales: debajo de cada uno tienes un enlace para ver vídeos del golpe de verdad.</p>
+    <div class="vw" id="vw-leyendas"></div>
+  </div>
+</section>
+
+<section class="band gal" id="galeria">
+  <div class="wrap">
+    <div class="gtop">
+      <div>
+        <h2>Galería</h2>
+        <p class="lead">Los grandes escenarios del tenis: los cuatro Grand Slams, los torneos de España, la Copa Davis y las Finales ATP. Desliza o usa las flechas.</p>
+      </div>
+      <div class="gbtns">
+        <button id="prev" aria-label="Anterior">‹</button>
+        <button id="next" aria-label="Siguiente">›</button>
+      </div>
+    </div>
+    <div class="slides" id="slides" tabindex="0" aria-label="Galería de fotos"></div>
+  </div>
+</section>
+
+<footer class="band">
+  <div class="wrap">
+    <a class="logo" href="#inicio"><i></i>ACEPOINT</a>
+    <p>Una web hecha por y para quienes aman el tenis.</p>
+  </div>
+</footer>
+
+<script>
+{
+const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const $=id=>document.getElementById(id);
+
+/* ---------- Portada interactiva ---------- */
+{
+const hb=$('hb'),hs=$('hs'),hr=$('hr'),chip=$('chip'),score=$('score');
+const HX=360,HG=380; // punto de bote en la pista cercana
+let st='idle',t0=performance.now(),from=null,to=null,n=0;
+const lerp=(a,b,u)=>a+(b-a)*u;
+function place(x,y,gy,s){hb.setAttribute('transform',`translate(${x} ${y}) scale(${s})`);hs.setAttribute('transform',`translate(${x} ${gy}) scale(${s})`);hs.setAttribute('opacity',(.55*s).toFixed(2))}
+function racket(a){hr.setAttribute('transform',`translate(470 405) rotate(${a})`)}
+racket(-35);
+function frame(now){
+  const t=now-t0;
+  if(st==='idle'){
+    const h=reduce?60:Math.abs(Math.sin(t/520))*110;
+    place(HX,HG-18-h,HG,1);
+  }else if(st==='swing'){
+    const u=Math.min(t/160,1);racket(lerp(-35,-120,u));
+    if(u>=1){st='fly';t0=now}
+    const h=Math.abs(Math.sin((t0)/520));place(HX,HG-18-60,HG,1);
+  }else if(st==='fly'){
+    const u=Math.min(t/900,1);
+    const x=lerp(from[0],to[0],u),gy=lerp(HG,to[1],u),s=lerp(1,.42,u);
+    const y=gy-18*s-Math.sin(u*Math.PI)*150;
+    place(x,y,gy,s);racket(lerp(-120,-35,Math.min(u*2,1)));
+    if(u>=1){st='out';t0=now}
+  }else if(st==='out'){
+    const u=Math.min(t/600,1);
+    const x=lerp(to[0],to[0]+(to[0]-300)*.4,u),gy=lerp(to[1],to[1]-50,u),s=lerp(.42,.3,u);
+    place(x,gy-18*s-Math.sin(u*Math.PI)*40,gy,s);
+    hb.style.opacity=hs.style.opacity=1-u;
+    if(u>=1){st='idle';t0=now;hb.style.opacity=hs.style.opacity=1}
+  }
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+$('play').addEventListener('click',()=>{
+  if(st!=='idle')return;
+  st='swing';t0=performance.now();from=[HX,HG];
+  to=[200+Math.random()*190,128+Math.random()*30];
+  n++;score.textContent='Golpes: '+n;
+  chip.textContent=['¡Buen golpe!','¡Dentro!','¡Paralelo!','¡Cruzado!'][n%4];
+});
+}
+
+/* ---------- Muñeco articulado ---------- */
+const D=Math.PI/180,G=300;
+const pt=(p,a,l)=>[p[0]+l*Math.cos(a*D),p[1]+l*Math.sin(a*D)];
+function ik(s,t,l1,l2){
+  let dx=t[0]-s[0],dy=t[1]-s[1],d=Math.hypot(dx,dy);
+  d=Math.max(Math.abs(l1-l2)+.01,Math.min(d,l1+l2-.01));
+  const a=Math.atan2(dy,dx)/D,c=Math.acos((l1*l1+d*d-l2*l2)/(2*l1*d))/D;
+  const e1=pt(s,a+c,l1),e2=pt(s,a-c,l1),e=e1[1]>e2[1]?e1:e2;
+  return [Math.atan2(e[1]-s[1],e[0]-s[0])/D,Math.atan2(t[1]-e[1],t[0]-e[0])/D];
+}
+function geo(p){
+  const legY=l=>48*Math.sin(l[0]*D)+48*Math.sin(l[1]*D);
+  const hip=[p.x,G-(p.lift||0)-Math.max(legY(p.fl),legY(p.bl))];
+  const k1=pt(hip,p.fl[0],48),f1=pt(k1,p.fl[1],48),k2=pt(hip,p.bl[0],48),f2=pt(k2,p.bl[1],48);
+  const s=pt(hip,p.t,62),hd=pt(hip,p.t,86);
+  const e=pt(s,p.ra[0],34),h=pt(e,p.ra[1],30);
+  const th=pt(h,p.rk,26),rc=pt(h,p.rk,50);
+  const fa=p.two?ik(s,pt(h,p.rk,10),34,30):p.fa;
+  const fe=pt(s,fa[0],34),fh=pt(fe,fa[1],30);
+  let ball=null;
+  if(p.ball==='hit')ball=pt(rc,p.rk-90,0);
+  else if(p.ball==='hand')ball=pt(fh,-90,8);
+  else if(p.ball)ball=p.ball;
+  return {hip,k1,f1,k2,f2,s,hd,e,h,th,rc,fe,fh,fa,ball,rk:p.rk,t:p.t,feet:p.feet,lift:p.lift||0,z:!!p.zurdo};
+}
+const seg=(a,b,w,c)=>`<line x1="${a[0].toFixed(1)}" y1="${a[1].toFixed(1)}" x2="${b[0].toFixed(1)}" y2="${b[1].toFixed(1)}" stroke="${c}" stroke-width="${w}" stroke-linecap="round"/>`;
+const SK='#e7b48f',SK2='#c9946f',SH='#ffffff',SH2='#e2e2e8',PU='#4b1f6f',PU2='#3a1758';
+function shoe(f,k,c){const a=Math.atan2(f[1]-k[1],f[0]-k[0])/D>95?180:0;return `<ellipse cx="${(f[0]+(a?-4:5)).toFixed(1)}" cy="${(f[1]-3).toFixed(1)}" rx="11" ry="5" fill="${c}"/>`}
+function feetInset(f,z){
+  if(!f)return '';
+  if(z)f=f.map(([x,y,a])=>[x,104-y,-a]);
+  const foot=([x,y,a],lab)=>`<g transform="translate(${x+10} ${y+10}) rotate(${a})"><ellipse rx="13" ry="6.5" fill="#fff" stroke="#2a1240" stroke-width="1.5"/><ellipse cx="7" rx="5" ry="5" fill="#d7e83b"/></g><text x="${x+10}" y="${y+10+(y<52?-12:20)}" text-anchor="middle" font-size="11" font-weight="700" fill="#2a1240">${lab}</text>`;
+  return `<g><rect x="8" y="8" width="108" height="108" rx="12" fill="#f3eef8"/><text x="62" y="25" text-anchor="middle" font-size="11.5" font-weight="700" fill="#2a1240">Pies, desde arriba</text><path d="M100 38 v66" stroke="#2f8a50" stroke-width="2" stroke-dasharray="3 3"/><text x="106" y="112" font-size="10" fill="#2f8a50" font-weight="700" text-anchor="end">red →</text>${foot(f[0],z?'D':'I')}${foot(f[1],z?'I':'D')}</g>`;
+}
+function callout(g,hl){
+  if(!hl)return '';
+  const [part,label]=hl;
+  const m={pies:[(g.f1[0]+g.f2[0])/2,(g.f1[1]+g.f2[1])/2-4],rodillas:g.k1,hombros:g.s,brazo:g.fh,mano:g.h,codo:g.e,raqueta:g.rc,impacto:g.ball||g.rc,bola:g.ball||g.rc,cabeza:g.hd}[part];
+  const w=label.length*7.3+22;
+  let lx=m[0]>250?m[0]-w-30:m[0]+30,ly=Math.max(m[1]-70,40);
+  if(part==='pies'||part==='rodillas'){ly=m[1]-24-(part==='pies'?0:10);lx=m[0]>240?m[0]-w-50:m[0]+50;lx=Math.max(8,Math.min(lx,472-w))}
+  else{ly=14;lx=Math.max(124,Math.min(m[0]-w/2,472-w));if(m[1]<70)ly=Math.min(m[1]+40,250)}
+  const cy=ly+15,cx=lx+w/2;
+  return `<circle cx="${m[0].toFixed(1)}" cy="${m[1].toFixed(1)}" r="20" fill="none" stroke="#d7e83b" stroke-width="3.5" stroke-dasharray="6 4"/>`+
+  `<line x1="${m[0].toFixed(1)}" y1="${m[1].toFixed(1)}" x2="${cx.toFixed(1)}" y2="${cy.toFixed(1)}" stroke="#d7e83b" stroke-width="2.5"/>`+
+  `<rect x="${lx.toFixed(1)}" y="${ly.toFixed(1)}" width="${w.toFixed(1)}" height="30" rx="15" fill="#d7e83b"/>`+
+  `<text x="${cx.toFixed(1)}" y="${(ly+20).toFixed(1)}" text-anchor="middle" font-size="13.5" font-weight="700" fill="#1b2a10">${label}</text>`;
+}
+function draw(g,hl){
+  let o='';
+  // sombra y pelota en el suelo
+  o+=`<ellipse cx="${g.hip[0].toFixed(1)}" cy="${G+2}" rx="${46-g.lift}" ry="6" fill="#123a20" opacity=".35"/>`;
+  if(g.ball)o+=`<ellipse cx="${g.ball[0].toFixed(1)}" cy="${G+2}" rx="8" ry="3" fill="#123a20" opacity=".35"/>`;
+  const free=(a,b)=>seg(g.s,g.fe,11,a)+seg(g.fe,g.fh,9,b)+`<circle cx="${g.fh[0].toFixed(1)}" cy="${g.fh[1].toFixed(1)}" r="5.5" fill="${b}"/>`;
+  const rack=(a,b)=>seg(g.h,g.th,6,'#2a1240')+`<g transform="translate(${g.rc[0].toFixed(1)} ${g.rc[1].toFixed(1)}) rotate(${g.rk.toFixed(1)})"><ellipse rx="25" ry="16" fill="#eaf3e6" fill-opacity=".35" stroke="${PU}" stroke-width="5"/><path d="M-14 -12v24M-5 -15v30M4 -15v30M13 -12v24M-22 -6h44M-24 2h48M-20 9h40" stroke="#fff" stroke-width="1" opacity=".7"/></g>`+seg(g.s,g.e,12,a)+seg(g.e,g.h,10,b)+`<circle cx="${g.h[0].toFixed(1)}" cy="${g.h[1].toFixed(1)}" r="6" fill="${b}"/>`;
+  // lado lejano
+  o+=g.z?rack(SH2,SK2):free(SH2,SK2);
+  o+=seg(g.hip,g.k1,16,PU2)+seg(g.k1,g.f1,11,SK2)+shoe(g.f1,g.k1,'#d9d9e0');
+  // cuerpo
+  o+=seg(g.hip,g.s,26,SH)+`<circle cx="${g.hip[0].toFixed(1)}" cy="${g.hip[1].toFixed(1)}" r="13" fill="${PU}"/>`;
+  const hc=g.hd;
+  o+=`<circle cx="${hc[0].toFixed(1)}" cy="${hc[1].toFixed(1)}" r="14" fill="${SK}"/>`;
+  o+=`<path d="M${(hc[0]-14).toFixed(1)} ${(hc[1]-2).toFixed(1)} a14 14 0 0 1 28 0 z" fill="${PU}"/><rect x="${(hc[0]+8).toFixed(1)}" y="${(hc[1]-4).toFixed(1)}" width="13" height="4" rx="2" fill="${PU}"/>`;
+  // lado cercano
+  o+=seg(g.hip,g.k2,16,PU)+seg(g.k2,g.f2,11,SK)+shoe(g.f2,g.k2,'#fff');
+  o+=g.z?free(SH,SK):rack(SH,SK);
+  // pelota
+  if(g.ball)o+=`<circle cx="${g.ball[0].toFixed(1)}" cy="${g.ball[1].toFixed(1)}" r="7" fill="#d7e83b" stroke="#b8c82a" stroke-width="1.5"/>`;
+  o+=feetInset(g.feet,g.z)+callout(g,hl);
+  return o;
+}
+
+/* ---------- Posiciones ---------- */
+const READY={x:200,t:-78,fl:[62,108],bl:[68,112],ra:[75,-10],fa:[75,-10],rk:-35,two:true,lift:0,ball:null,feet:[[38,38,0],[38,66,0]]};
+const P=o=>Object.assign({},READY,o);
+const SPLIT={lift:10,fl:[55,118],bl:[78,108],feet:[[38,34,0],[38,70,0]]};
+const FE_SIDE=[[62,42,25],[24,58,95]], BH_SIDE=[[26,42,-95],[62,58,-25]];
+
+const STROKES=[
+{id:'derecha',name:'Derecha',key:'La fuerza sale de las piernas y del giro del cuerpo, no solo del brazo.',steps:[
+ [P({}),'Posición de espera','De cara a la red, pies separados a la anchura de los hombros y rodillas flexionadas. La raqueta delante, sujeta con las dos manos.',['rodillas','Rodillas flexionadas']],
+ [P(SPLIT),'Split-step','Un pequeño salto justo cuando el rival golpea. Caes sobre las puntas de los pies, listo para moverte hacia cualquier lado.',['pies','Pequeño salto']],
+ [P({t:-82,fl:[60,95],bl:[115,95],ra:[82,-5],rk:-40,feet:FE_SIDE,ball:[430,170]}),'Pies de lado','Al ver que la bola viene a tu derecha, gira el pie derecho hasta ponerlo paralelo a la línea de fondo. Te quedas de lado respecto a la red.',['pies','Pie derecho paralelo a la línea']],
+ [P({t:-84,fl:[60,95],bl:[115,95],ra:[105,172],rk:-115,feet:FE_SIDE,ball:[405,176]}),'Giro de hombros','Gira los hombros con las dos manos todavía en la raqueta. El hombro izquierdo mira hacia la bola y la espalda empieza a verse desde la red.',['hombros','Gira los hombros']],
+ [P({t:-84,fl:[60,95],bl:[115,95],ra:[122,185],rk:-95,two:false,fa:[-8,-12],feet:FE_SIDE,ball:[380,190]}),'La mano libre apunta a la bola','Suelta la mano izquierda y estírala hacia delante, apuntando a la bola. Te ayuda a medir la distancia y a mantener los hombros girados.',['brazo','La mano libre apunta a la bola']],
+ [P({t:-82,fl:[55,100],bl:[112,100],ra:[112,160],rk:150,two:false,fa:[5,0],feet:FE_SIDE,ball:[330,228]}),'Raqueta atrás y abajo','La cabeza de la raqueta baja por debajo de la altura de la bola. Así podrás golpear de abajo hacia arriba y dar efecto liftado.',['raqueta','Raqueta por debajo de la bola']],
+ [P({x:206,t:-80,fl:[70,95],bl:[100,112],ra:[60,8],rk:2,two:false,fa:[60,105],feet:[[62,42,25],[30,58,60]],ball:'hit',d:300}),'Impacto delante','Golpea la bola delante del pie izquierdo, a la altura de la cintura. Las caderas y los hombros ya giran hacia la red y el brazo está casi extendido.',['impacto','Impacto delante del cuerpo']],
+ [P({x:210,t:-78,fl:[72,95],bl:[95,118],ra:[-48,-158],rk:-128,two:false,fa:[85,140],feet:[[62,42,15],[36,56,40]],ball:[470,140],d:300}),'Terminación','Acompaña la bola y termina con la raqueta por encima del hombro izquierdo. El pecho mira a la red y el pie derecho gira sobre la punta.',['raqueta','Sobre el hombro contrario']]
+]},
+{id:'reves',name:'Revés a dos manos',key:'Prepara el revés antes que la derecha: necesita más giro de hombros.',steps:[
+ [P({}),'Posición de espera','De cara a la red, rodillas flexionadas, raqueta delante sujeta con las dos manos.',['rodillas','Rodillas flexionadas']],
+ [P(SPLIT),'Split-step','Pequeño salto cuando golpea el rival para caer equilibrado y reaccionar rápido.',['pies','Pequeño salto']],
+ [P({t:-84,ra:[95,175],rk:-105,feet:[[30,42,-60],[46,64,-20]],ball:[430,170]}),'Las dos manos en su sitio','La mano derecha baja al final del mango y la izquierda se coloca justo encima. La mano izquierda es la que más trabaja en este golpe.',['mano','Mano izquierda encima']],
+ [P({t:-86,fl:[58,92],bl:[118,95],ra:[105,180],rk:-105,feet:BH_SIDE,ball:[405,176]}),'Pie derecho hacia la bola','El pie izquierdo gira y queda paralelo a la línea. El pie derecho da un paso adelante, hacia la bola, para que el cuerpo quede de lado.',['pies','Pie derecho hacia la bola']],
+ [P({t:-88,fl:[58,92],bl:[118,95],ra:[118,192],rk:-80,feet:BH_SIDE,ball:[380,190]}),'Hombros de espaldas a la red','Sigue girando hasta que tu espalda casi mire a la red y la barbilla quede sobre el hombro derecho. Este giro es el motor del golpe.',['hombros','Espalda casi hacia la red']],
+ [P({t:-86,fl:[54,100],bl:[114,100],ra:[108,162],rk:155,feet:BH_SIDE,ball:[330,228]}),'Raqueta abajo','Baja la cabeza de la raqueta por debajo de la bola, con las dos manos juntas y los codos relajados.',['raqueta','Raqueta por debajo de la bola']],
+ [P({x:206,t:-80,fl:[68,95],bl:[102,112],ra:[55,12],rk:0,feet:[[26,42,-80],[62,58,-25]],ball:'hit',d:300}),'Impacto delante','Golpea delante del pie derecho con los brazos casi estirados. Las muñecas están firmes y la cabeza quieta mirando la bola.',['impacto','Brazos extendidos delante']],
+ [P({x:210,t:-78,fl:[72,95],bl:[95,118],ra:[-55,-145],rk:-120,feet:[[30,42,-40],[62,58,-15]],ball:[470,140],d:300}),'Terminación alta','Termina con las dos manos por encima del hombro derecho y el pecho mirando a la red.',['raqueta','Sobre el hombro derecho']]
+]},
+{id:'saque',name:'Saque',key:'El lanzamiento manda: si la bola sube mal, vuelve a lanzar.',steps:[
+ [P({x:180,t:-86,fl:[82,92],bl:[100,92],ra:[80,-25],rk:-45,two:false,fa:[78,-20],ball:'hand',feet:[[52,44,-45],[26,62,90]]}),'Posición inicial','De lado a la red, detrás de la línea de fondo. El pie izquierdo apunta en diagonal hacia el poste de la red y el derecho queda paralelo a la línea.',['pies','Pie izquierdo a 45°']],
+ [P({x:180,t:-86,fl:[82,92],bl:[100,92],ra:[80,-25],rk:-45,two:false,fa:[78,-20],ball:'hand',feet:[[52,44,-45],[26,62,90]]}),'Empuñadura continental','Agarra la raqueta como si fueras a clavar un clavo con un martillo. Es la empuñadura de todos los saques.',['mano','Como un martillo']],
+ [P({x:180,t:-86,fl:[82,92],bl:[100,92],ra:[98,105],rk:125,two:false,fa:[92,85],ball:'hand',feet:[[52,44,-45],[26,62,90]]}),'Los brazos bajan juntos','Los dos brazos bajan a la vez y relajados: la mano con la bola junto al muslo izquierdo y la raqueta hacia atrás.',['brazo','Brazos bajan a la vez']],
+ [P({x:180,t:-88,fl:[64,108],bl:[98,100],ra:[125,170],rk:-150,two:false,fa:[-78,-80],ball:[226,46],feet:[[52,44,-45],[26,62,90]]}),'Lanzamiento','Sube el brazo izquierdo estirado y suelta la bola a la altura de la cabeza. Debe subir recta, un poco delante y a la derecha.',['bola','Lanza la bola recta']],
+ [P({x:180,t:-96,fl:[56,118],bl:[94,122],ra:[182,-88],rk:-100,two:false,fa:[-76,-78],ball:[230,34],feet:[[52,44,-45],[26,62,90]]}),'Posición de trofeo','Rodillas flexionadas, brazo izquierdo apuntando a la bola y codo derecho a la altura del hombro, con la raqueta hacia arriba.',['codo','Codo a la altura del hombro']],
+ [P({x:182,t:-92,fl:[68,102],bl:[96,104],ra:[-140,100],rk:100,two:false,fa:[50,90],ball:[234,40],d:350}),'La raqueta cae a la espalda','Al empujar con las piernas hacia arriba, la raqueta cae detrás de la espalda, como si te rascaras. Es lo que da velocidad.',['raqueta','Raqueta detrás de la espalda']],
+ [P({x:196,t:-80,fl:[92,90],bl:[98,94],ra:[-78,-72],rk:-70,two:false,fa:[85,115],ball:'hit',lift:20,feet:[[60,44,-30],[44,62,30]],d:220}),'Impacto arriba','Sube con el brazo completamente estirado y golpea en el punto más alto, un poco delante. El cuerpo se eleva del suelo.',['impacto','Brazo estirado arriba']],
+ [P({x:218,t:-60,fl:[72,100],bl:[132,62],ra:[82,150],rk:150,two:false,fa:[70,120],ball:[472,210],feet:[[76,46,-20],[40,58,40]],d:320}),'Terminación','Caes sobre el pie izquierdo dentro de la pista. La raqueta termina al lado izquierdo del cuerpo y la pierna derecha sube detrás para equilibrar.',['pies','Caes con el pie izquierdo']]
+]},
+{id:'volea',name:'Volea',key:'En la volea casi no hay movimiento de raqueta: es un bloqueo firme, no un golpe largo.',steps:[
+ [P({x:280,ra:[55,-35],rk:-62}),'Espera en la red','Cerca de la red, rodillas flexionadas y raqueta alta delante del cuerpo, con la cabeza de la raqueta hacia arriba.',['raqueta','Raqueta alta delante']],
+ [P(Object.assign({},SPLIT,{x:280,ra:[55,-35],rk:-62})),'Split-step','Pequeño salto cuando el rival golpea. En la red todo pasa muy rápido: este salto te deja listo.',['pies','Pequeño salto']],
+ [P({x:280,t:-82,fl:[64,100],bl:[100,100],ra:[95,-55],rk:-82,two:false,fa:[40,-20],feet:[[50,42,10],[30,62,70]],ball:[450,166]}),'Giro corto','Gira solo los hombros, sin llevar la raqueta atrás. La raqueta se queda delante y al lado del cuerpo.',['hombros','Giro corto, sin echar atrás']],
+ [P({x:290,t:-80,fl:[48,92],bl:[118,100],ra:[90,-50],rk:-75,two:false,fa:[30,-10],feet:[[70,42,20],[30,62,70]],ball:[420,172]}),'Paso adelante','Da un paso hacia la bola con el pie izquierdo. El peso del cuerpo va hacia delante, hacia la red.',['pies','Paso con el pie izquierdo']],
+ [P({x:292,t:-78,fl:[48,92],bl:[118,100],ra:[42,-20],rk:-42,two:false,fa:[30,-10],feet:[[70,42,20],[30,62,70]],ball:'hit',d:300}),'Impacto delante','Golpea delante del cuerpo con la muñeca firme y la cabeza de la raqueta por encima de la mano.',['impacto','Muñeca firme']],
+ [P({x:294,t:-78,fl:[48,92],bl:[118,100],ra:[36,-12],rk:-36,two:false,fa:[40,10],feet:[[70,42,20],[30,62,70]],ball:[472,190],d:220}),'Bloquea','Casi no acompañes la bola: un recorrido corto hacia delante y la raqueta se detiene.',['raqueta','Recorrido muy corto']],
+ [P({x:290,ra:[55,-35],rk:-62,ball:null}),'Recupera','Vuelve rápido a la posición de espera para la siguiente bola.',['rodillas','Otra vez en espera']]
+]},
+{id:'remate',name:'Remate',key:'Nunca corras de espaldas: muévete de lado para no perder el equilibrio.',steps:[
+ [P({}),'Posición de espera','Rodillas flexionadas y raqueta delante. Ves que el rival te tira un globo.',['rodillas','Rodillas flexionadas']],
+ [P({t:-86,fl:[70,95],bl:[112,95],ra:[100,160],rk:-120,two:false,fa:[40,0],feet:FE_SIDE,ball:[380,40]}),'Ponte de lado','Gira el cuerpo de lado a la red, con el pie derecho atrás, como en el saque.',['pies','De lado a la red']],
+ [P({t:-88,fl:[70,95],bl:[112,95],ra:[182,-88],rk:-100,two:false,fa:[-58,-58],feet:FE_SIDE,ball:[340,30]}),'La mano libre señala la bola','Estira el brazo izquierdo hacia arriba, apuntando a la bola. Te sirve de mira y te mantiene de lado.',['brazo','Señala la bola']],
+ [P({x:180,t:-88,fl:[76,96],bl:[122,90],ra:[182,-88],rk:-100,two:false,fa:[-62,-62],feet:[[48,42,25],[10,58,95]],ball:[300,40]}),'Pasos laterales atrás','Retrocede con pasos laterales hasta que la bola quede un poco delante de ti. Nunca de espaldas.',['pies','Pasos laterales']],
+ [P({x:178,t:-92,fl:[60,112],bl:[100,112],ra:[-140,100],rk:100,two:false,fa:[-64,-64],feet:[[48,42,25],[10,58,95]],ball:[272,46]}),'Raqueta a la espalda','Flexiona las rodillas y deja caer la raqueta detrás de la espalda, igual que en el saque.',['raqueta','Raqueta a la espalda']],
+ [P({x:182,t:-86,fl:[108,80],bl:[64,100],ra:[-110,-90],rk:-80,two:false,fa:[-30,0],lift:24,ball:[256,50],d:250}),'Salto en tijera','Salta con la pierna derecha. En el aire las piernas se cruzan como una tijera para que el cuerpo gire.',['pies','Salto en tijera']],
+ [P({x:188,t:-82,fl:[100,85],bl:[72,100],ra:[-72,-66],rk:-58,two:false,fa:[85,115],lift:20,ball:'hit',d:200}),'Impacto arriba y delante','Golpea con el brazo estirado, por encima y un poco por delante de la cabeza. La muñeca empuja la bola hacia abajo.',['impacto','Arriba y delante']],
+ [P({x:205,t:-64,fl:[68,100],bl:[112,92],ra:[82,150],rk:150,two:false,fa:[70,120],ball:[470,280],feet:[[62,42,15],[36,58,40]],d:320}),'Terminación','La raqueta termina al lado izquierdo del cuerpo y caes con el pie izquierdo, listo para volver a la red.',['raqueta','Al lado contrario']]
+]},
+{id:'globo',name:'Globo',key:'La clave del globo es la cara de la raqueta abierta y terminar muy arriba.',steps:[
+ [P({}),'Posición de espera','Rodillas flexionadas y raqueta delante. El rival está en la red y quieres pasar la bola por encima.',['rodillas','Rodillas flexionadas']],
+ [P({t:-84,fl:[60,95],bl:[115,95],ra:[105,172],rk:-115,feet:FE_SIDE,ball:[420,190]}),'Giro igual que la derecha','Prepara como una derecha normal: pies de lado y hombros girados. Así el rival no sabe qué golpe viene.',['hombros','Mismo giro que la derecha']],
+ [P({t:-84,fl:[45,112],bl:[112,112],ra:[102,150],rk:135,two:false,fa:[10,0],feet:FE_SIDE,ball:[370,230]}),'Baja más','Flexiona mucho las rodillas y baja la raqueta más que en una derecha normal.',['rodillas','Rodillas muy flexionadas']],
+ [P({t:-84,fl:[45,112],bl:[112,112],ra:[95,140],rk:160,two:false,fa:[10,0],feet:FE_SIDE,ball:[330,250]}),'Cara de la raqueta abierta','Gira un poco la muñeca para que las cuerdas miren hacia arriba, hacia el cielo.',['raqueta','Cuerdas hacia el cielo']],
+ [P({x:204,t:-82,fl:[62,100],bl:[100,108],ra:[78,25],rk:30,two:false,fa:[60,100],feet:[[62,42,25],[30,58,60]],ball:'hit',d:300}),'Impacto de abajo arriba','Golpea por debajo de la bola, subiendo con las piernas y el brazo. La bola sale hacia arriba.',['impacto','De abajo hacia arriba']],
+ [P({x:206,t:-78,fl:[72,95],bl:[95,112],ra:[-55,-80],rk:-82,two:false,fa:[80,120],feet:[[62,42,15],[36,56,40]],ball:[420,40],d:350}),'Terminación muy alta','Termina con la raqueta muy arriba, delante de la cara, apuntando al cielo.',['raqueta','Raqueta muy alta']],
+ [P({x:200,ball:[475,10]}),'Recupera','Vuelve a la posición de espera mientras el globo vuela por encima del rival.',['rodillas','Otra vez en espera']]
+]}
+];
+
+/* ---------- Golpes de las leyendas ---------- */
+const yt=q=>'https://www.youtube.com/results?search_query='+encodeURIComponent(q);
+const SAQ={x:180,t:-86,fl:[82,92],bl:[100,92],two:false,feet:[[52,44,-45],[26,62,90]]};
+const LEG=[
+{id:'nadal',name:'Nadal',who:'Rafael Nadal · zurdo',shot:'La derecha liftada con final de «lazo»',video:yt('Rafael Nadal forehand slow motion'),
+ key:'Nadal termina muchas derechas con la raqueta por encima de su propia cabeza, en el mismo lado, como un látigo. Así da muchísimo efecto liftado.',steps:[
+ [P({zurdo:true}),'Espera','Nadal es zurdo: golpea con la mano izquierda. Espera muy flexionado y con la raqueta delante.',['rodillas','Muy flexionado']],
+ [P({zurdo:true,t:-84,fl:[58,106],bl:[102,106],ra:[112,178],rk:-110,two:false,fa:[-5,-10],feet:[[46,36,70],[34,70,80]],ball:[420,180]}),'Apoyos abiertos','Muchas veces golpea con los pies casi paralelos a la línea de fondo (posición abierta), cargando el peso en la pierna de atrás.',['pies','Posición abierta']],
+ [P({zurdo:true,t:-84,fl:[44,116],bl:[114,112],ra:[106,150],rk:140,two:false,fa:[0,-5],feet:[[46,36,70],[34,70,80]],ball:[350,232]}),'Raqueta muy abajo','Baja la raqueta muy por debajo de la bola. Cuanto más abajo empieza, más efecto liftado consigue.',['raqueta','Muy por debajo de la bola']],
+ [P({zurdo:true,x:204,t:-82,fl:[60,104],bl:[96,112],ra:[62,6],rk:-8,two:false,fa:[60,105],feet:[[46,36,60],[34,70,70]],ball:'hit',d:260}),'Impacto de abajo arriba','Golpea subiendo muy rápido la raqueta, casi en vertical, y rozando la bola.',['impacto','Rozando la bola hacia arriba']],
+ [P({zurdo:true,x:206,t:-80,fl:[68,100],bl:[96,112],ra:[-72,-112],rk:150,two:false,fa:[80,130],feet:[[46,36,40],[34,70,60]],ball:[470,150],d:280}),'Final de lazo','La raqueta termina por encima de la cabeza, en el mismo lado del brazo que golpea. Es su sello personal.',['raqueta','Por encima de su cabeza']],
+ [P({zurdo:true,x:202}),'Recupera','Vuelve enseguida a la posición de espera.',['rodillas','Otra vez en espera']]
+]},
+{id:'federer',name:'Federer',who:'Roger Federer · diestro',shot:'El revés a una mano',video:yt('Roger Federer one handed backhand slow motion'),
+ key:'Lo más bonito del revés de Federer: los dos brazos se abren como alas al golpear y la cabeza se queda quieta mirando el punto de impacto.',steps:[
+ [P({}),'Espera','Relajado, con la raqueta delante y el peso en las puntas de los pies.',['rodillas','Relajado y flexionado']],
+ [P({t:-90,fl:[58,92],bl:[118,95],ra:[112,192],rk:-90,feet:BH_SIDE,ball:[420,176]}),'Giro completo','Gira tanto los hombros que se le ve la espalda desde la red. La mano izquierda sujeta el cuello de la raqueta.',['mano','La mano izquierda guía']],
+ [P({t:-88,fl:[54,100],bl:[114,100],ra:[106,165],rk:150,feet:BH_SIDE,ball:[350,226]}),'Raqueta abajo','Deja caer la cabeza de la raqueta por debajo de la bola, todavía con las dos manos.',['raqueta','Raqueta por debajo']],
+ [P({x:206,t:-82,fl:[66,95],bl:[104,110],ra:[22,16],rk:4,two:false,fa:[165,170],feet:[[26,42,-90],[62,58,-30]],ball:'hit',d:300}),'Impacto muy delante','Golpea bastante más adelante que en un revés a dos manos, con el brazo totalmente estirado.',['impacto','Brazo estirado, muy delante']],
+ [P({x:208,t:-80,fl:[68,95],bl:[100,112],ra:[-38,-50],rk:-62,two:false,fa:[172,176],feet:[[26,42,-80],[62,58,-30]],ball:[470,150],d:300}),'Brazos en cruz','El brazo izquierdo se queda atrás mientras el derecho sube. El pecho sigue de lado y la cabeza, quieta.',['brazo','El brazo izquierdo se queda atrás']],
+ [P({x:204}),'Recupera','Vuelve a la posición de espera.',['rodillas','Otra vez en espera']]
+]},
+{id:'djokovic',name:'Djokovic',who:'Novak Djokovic · diestro',shot:'El revés a dos manos deslizando',video:yt('Novak Djokovic backhand slide slow motion'),
+ key:'Djokovic se desliza incluso en pista dura, abriendo las piernas casi en spagat. Así llega a bolas imposibles y ya está equilibrado al golpear.',steps:[
+ [P({}),'Espera','Muy atento y con las rodillas flexionadas.',['rodillas','Rodillas flexionadas']],
+ [P({x:170,t:-80,fl:[48,112],bl:[122,84],ra:[100,176],rk:-100,feet:[[20,40,-60],[48,62,-20]],ball:[440,190]}),'Corre hacia la bola','Prepara la raqueta mientras corre: cuando llega, ya está lista atrás.',['raqueta','Raqueta preparada corriendo']],
+ [P({x:196,t:-84,fl:[22,26],bl:[146,98],ra:[104,166],rk:150,feet:[[10,44,-90],[76,60,-30]],ball:[360,240],d:400}),'Deslizamiento','Abre mucho las piernas y desliza el pie derecho hacia la bola. El cuerpo baja casi hasta el suelo.',['pies','Se desliza abriendo las piernas']],
+ [P({x:200,t:-82,fl:[22,26],bl:[146,98],ra:[52,14],rk:0,feet:[[10,44,-90],[76,60,-30]],ball:'hit',d:300}),'Impacto en el estiramiento','Golpea con los brazos estirados, todavía deslizando y sin perder el equilibrio.',['impacto','Brazos estirados delante']],
+ [P({x:204,t:-80,fl:[28,30],bl:[140,96],ra:[-55,-140],rk:-120,feet:[[10,44,-70],[76,60,-20]],ball:[470,150],d:300}),'Terminación alta','Las dos manos acaban por encima del hombro derecho.',['raqueta','Sobre el hombro derecho']],
+ [P({x:206}),'Recupera','Se levanta empujando con la pierna de delante y vuelve al centro.',['rodillas','Vuelve al centro']]
+]},
+{id:'serena',name:'Serena',who:'Serena Williams · diestra',shot:'El saque',video:yt('Serena Williams serve slow motion'),
+ key:'El saque de Serena es de los más potentes de la historia: lanzamiento siempre igual, pies juntos y una gran flexión de rodillas.',steps:[
+ [P(Object.assign({},SAQ,{ra:[80,-25],rk:-45,fa:[78,-20],ball:'hand'})),'Posición inicial','De lado a la red, con el pie izquierdo apuntando al poste y el derecho detrás.',['pies','Pie izquierdo hacia el poste']],
+ [P(Object.assign({},SAQ,{t:-88,fl:[64,108],bl:[98,100],ra:[125,170],rk:-150,fa:[-78,-80],ball:[226,46]})),'Lanzamiento','Sube la bola recta y siempre al mismo sitio. Así el rival no adivina hacia dónde va el saque.',['bola','Siempre al mismo sitio']],
+ [P(Object.assign({},SAQ,{t:-96,fl:[60,118],bl:[78,120],ra:[182,-88],rk:-100,fa:[-76,-78],ball:[230,34],feet:[[52,44,-45],[42,58,30]]})),'Pies juntos y trofeo','Arrastra el pie derecho hasta juntarlo con el izquierdo y flexiona mucho las rodillas, con el codo a la altura del hombro.',['pies','Junta los pies']],
+ [P(Object.assign({},SAQ,{x:182,t:-92,fl:[68,102],bl:[80,104],ra:[-140,100],rk:100,fa:[50,90],ball:[234,40],d:350})),'Raqueta a la espalda','Empuja con las dos piernas hacia arriba y la raqueta cae detrás de la espalda.',['raqueta','Raqueta detrás de la espalda']],
+ [P(Object.assign({},SAQ,{x:196,t:-80,fl:[92,90],bl:[96,92],ra:[-78,-72],rk:-70,fa:[85,115],ball:'hit',lift:26,feet:[[60,44,-30],[50,58,10]],d:220})),'Impacto en el aire','Se eleva del suelo y golpea con el brazo totalmente estirado.',['impacto','Brazo estirado, en el aire']],
+ [P(Object.assign({},SAQ,{x:218,t:-60,fl:[72,100],bl:[132,62],ra:[82,150],rk:150,fa:[70,120],ball:[472,210],feet:[[76,46,-20],[40,58,40]],d:320})),'Terminación','Cae dentro de la pista sobre el pie izquierdo y la raqueta acaba al lado contrario.',['pies','Cae dentro de la pista']]
+]},
+{id:'graf',name:'Graf',who:'Steffi Graf · diestra',shot:'El revés cortado',video:yt('Steffi Graf slice backhand slow motion'),
+ key:'El revés cortado de Graf salía bajo y rápido, casi sin botar. Lo usaba para defender y para cambiar el ritmo del punto.',steps:[
+ [P({}),'Espera','Rodillas flexionadas y raqueta delante.',['rodillas','Rodillas flexionadas']],
+ [P({t:-88,fl:[58,92],bl:[118,95],ra:[-150,-110],rk:-130,feet:BH_SIDE,ball:[420,190]}),'Raqueta alta','Lleva la raqueta atrás y arriba, por encima de la altura de la bola, sujeta con las dos manos.',['raqueta','Por encima de la bola']],
+ [P({t:-86,fl:[54,98],bl:[116,98],ra:[150,60],rk:-155,feet:BH_SIDE,ball:[360,226]}),'Baja hacia la bola','La raqueta baja de arriba abajo, con la cara un poco abierta.',['raqueta','De arriba abajo']],
+ [P({x:204,t:-82,fl:[56,98],bl:[112,100],ra:[40,18],rk:-12,two:false,fa:[168,170],feet:[[26,42,-90],[62,58,-30]],ball:'hit',d:320}),'Impacto cortando','Golpea por detrás y por debajo de la bola, como si la cortaras. El brazo izquierdo se va hacia atrás para equilibrar.',['impacto','Cara abierta, cortando']],
+ [P({x:208,t:-80,fl:[58,98],bl:[108,104],ra:[8,4],rk:-18,two:false,fa:[174,176],feet:[[26,42,-90],[62,58,-30]],ball:[470,250],d:320}),'Acompaña hacia delante','El brazo termina estirado hacia la red, sin subir. La bola sale baja y rasante.',['brazo','Brazos abiertos, raqueta hacia la red']],
+ [P({x:204}),'Recupera','Vuelve a la posición de espera.',['rodillas','Otra vez en espera']]
+]},
+{id:'navratilova',name:'Navratilova',who:'Martina Navratilova · zurda',shot:'El saque y volea',video:yt('Martina Navratilova serve and volley Wimbledon'),
+ key:'Navratilova sacaba y corría a la red en casi todos los puntos. Cerraba el punto con una volea antes de que el rival pudiera reaccionar.',steps:[
+ [P(Object.assign({},SAQ,{zurdo:true,x:120,t:-80,fl:[92,90],bl:[96,92],ra:[-78,-72],rk:-70,fa:[85,115],ball:'hit',lift:20,feet:[[60,44,-30],[44,62,30]]})),'Saque','Es zurda: saca con la mano izquierda, golpeando arriba y delante para poder salir corriendo.',['impacto','Golpe arriba y delante']],
+ [P({zurdo:true,x:200,t:-66,fl:[40,110],bl:[130,70],ra:[80,-20],rk:-40,two:false,fa:[100,40],ball:[470,215],feet:[[70,40,0],[40,62,0]],d:420}),'Corre hacia la red','Nada más sacar, el primer paso ya va hacia delante. No se queda mirando el saque.',['pies','Primer paso hacia la red']],
+ [P(Object.assign({},SPLIT,{zurdo:true,x:290,ra:[55,-35],rk:-62,ball:[460,170],d:450})),'Split-step','Pequeño salto justo cuando el rival resta, para estar equilibrada.',['pies','Pequeño salto']],
+ [P({zurdo:true,x:300,t:-80,fl:[48,92],bl:[118,100],ra:[90,-50],rk:-75,two:false,fa:[30,-10],feet:[[70,42,20],[30,62,70]],ball:[420,176]}),'Paso y raqueta delante','Da un paso hacia la bola con la raqueta delante del cuerpo y la cabeza de la raqueta arriba.',['raqueta','Raqueta delante, sin echarla atrás']],
+ [P({zurdo:true,x:304,t:-78,fl:[48,92],bl:[118,100],ra:[42,-20],rk:-42,two:false,fa:[30,-10],feet:[[70,42,20],[30,62,70]],ball:'hit',d:280}),'Volea','Golpe corto y firme. La bola sale hacia el hueco antes de que el rival llegue.',['impacto','Muñeca firme']],
+ [P({zurdo:true,x:306,t:-78,fl:[48,92],bl:[118,100],ra:[36,-12],rk:-36,two:false,fa:[40,10],feet:[[70,42,20],[30,62,70]],ball:[472,205],d:220}),'Punto cerrado','Casi sin acompañar: solo bloquea la bola. El punto termina en la red.',['raqueta','Bloquea y listo']]
+]}
+];
+
+/* ---------- Visor (sirve para los golpes y para las leyendas) ---------- */
+const lerp=(a,b,u)=>a+(b-a)*u;
+const lang=(a,b,u)=>{let d=((b-a)%360+540)%360-180;return a+d*u};
+const lp=(a,b,u)=>[lerp(a[0],b[0],u),lerp(a[1],b[1],u)];
+function mix(A,B,u){
+  const pa=A.p,pb=B.p,o={x:lerp(pa.x,pb.x,u),t:lang(pa.t,pb.t,u),lift:lerp(pa.lift||0,pb.lift||0,u),rk:lang(pa.rk,pb.rk,u),zurdo:pa.zurdo,
+    fl:[lang(pa.fl[0],pb.fl[0],u),lang(pa.fl[1],pb.fl[1],u)],bl:[lang(pa.bl[0],pb.bl[0],u),lang(pa.bl[1],pb.bl[1],u)],
+    ra:[lang(pa.ra[0],pb.ra[0],u),lang(pa.ra[1],pb.ra[1],u)],
+    fa:[lang(A.g.fa[0],B.g.fa[0],u),lang(A.g.fa[1],B.g.fa[1],u)],two:pa.two&&pb.two,ball:null,
+    feet:A.g.feet&&B.g.feet?A.g.feet.map((f,i)=>[lerp(f[0],B.g.feet[i][0],u),lerp(f[1],B.g.feet[i][1],u),lang(f[2],B.g.feet[i][2],u)]):null};
+  const g=geo(o);
+  g.ball=A.g.ball&&B.g.ball?lp(A.g.ball,B.g.ball,u):(u<.5?A.g.ball:B.g.ball);
+  return g;
+}
+const STAGE=`<rect width="480" height="330" fill="#5e2b87"/><rect y="0" width="480" height="150" fill="#4b1f6f"/><rect y="150" width="480" height="8" fill="#6b3d8f"/><rect y="158" width="480" height="172" fill="#2f8a50"/><rect y="300" width="480" height="30" fill="#257543"/><line x1="0" y1="300" x2="480" y2="300" stroke="#f4f8f2" stroke-width="3"/><rect x="462" y="232" width="7" height="70" fill="#2a1240"/><g stroke="#e9efe6" stroke-width="1.2" opacity=".7"><line x1="462" y1="246" x2="480" y2="246"/><line x1="462" y1="262" x2="480" y2="262"/><line x1="462" y1="278" x2="480" y2="278"/></g><text x="470" y="224" fill="#fff" font-family="Inter,sans-serif" font-size="13" font-weight="700" text-anchor="end">Red</text>`;
+function viewer(root,LIST,slowDefault){
+  root.innerHTML=`<div class="tabs" role="tablist">${LIST.map((s,i)=>`<button role="tab" id="tab-${s.id}" aria-selected="${i===0}">${s.name}</button>`).join('')}</div>
+  <div class="viewer"><svg class="stage" viewBox="0 0 480 330" role="img" aria-label="Dibujo del jugador">${STAGE}<g class="fig"></g></svg>
+  <div class="panel"><div class="count"></div><div class="who" hidden></div><h3></h3><p></p><div class="key"></div>
+  <a class="vid" hidden></a>
+  <label class="slow" hidden><input type="checkbox" id="slow-${root.id}"${slowDefault?' checked':''}> Cámara lenta</label>
+  <div class="nav2"><button class="pv">Anterior</button><button class="nx main">Siguiente</button></div><div class="dots"></div></div></div>`;
+  const q=c=>root.querySelector(c),tabs=q('.tabs'),fig=q('.fig'),dots=q('.dots'),slow=q('.slow input');
+  const geos=LIST.map(s=>s.steps.map(([p])=>geo(p)));
+  let cur=0,step=0,anim=0;
+  function show(){
+    cancelAnimationFrame(anim);
+    const S=LIST[cur],N=S.steps.length,film=step===N;
+    [...tabs.children].forEach((b,i)=>b.setAttribute('aria-selected',i===cur));
+    dots.innerHTML=S.steps.map((_,i)=>`<button class="${i===step?'on':i<step?'done':''}" aria-label="Paso ${i+1}">${i+1}</button>`).join('')+`<button class="film ${film?'on':''}">Golpe completo</button>`;
+    q('.pv').disabled=step===0;
+    q('.nx').textContent=film?'Ver otra vez':step===N-1?'Ver golpe completo':'Siguiente';
+    q('.slow').hidden=!film;
+    const who=q('.who');who.hidden=!S.who;who.textContent=S.who?S.who+' · '+S.shot:'';
+    const v=q('.vid');v.hidden=!S.video;if(S.video){v.href=S.video;v.textContent='Ver vídeos reales en YouTube ↗'}
+    const name=S.shot||S.name;
+    if(film){
+      q('.count').textContent=name+' · golpe completo';
+      q('h3').textContent='Todo seguido';
+      q('p').textContent='Los '+N+' pasos unidos en un solo movimiento. Activa o quita la cámara lenta para fijarte en cada parte.';
+      q('.key').innerHTML='<b>Recuerda:</b> '+S.key;
+      play();
+    }else{
+      const [,t,x,hl]=S.steps[step];
+      q('.count').textContent=(S.shot?S.name:name)+' · paso '+(step+1)+' de '+N;
+      q('h3').textContent=t;q('p').textContent=x;
+      q('.key').innerHTML='<b>Fíjate en:</b> '+hl[1].toLowerCase();
+      fig.innerHTML=draw(geos[cur][step],hl);
+    }
+  }
+  function play(){
+    const ks=LIST[cur].steps.map(([p],i)=>({p,g:geos[cur][i],d:p.d||520}));
+    const k=slow.checked?2.6:1,tot=ks.slice(1).reduce((a,b)=>a+b.d,0)*k+900;
+    const ease=u=>u<.5?2*u*u:1-((-2*u+2)**2)/2;
+    let t0=null;
+    function f(now){
+      if(t0===null)t0=now;
+      let t=now-t0-300;
+      if(reduce){fig.innerHTML=draw(ks[ks.length-1].g);return}
+      if(t<0)fig.innerHTML=draw(ks[0].g);
+      else{
+        let i=1;
+        while(i<ks.length&&t>ks[i].d*k){t-=ks[i].d*k;i++}
+        fig.innerHTML=i>=ks.length?draw(ks[ks.length-1].g):draw(mix(ks[i-1],ks[i],ease(t/(ks[i].d*k))));
+      }
+      if(now-t0<tot)anim=requestAnimationFrame(f);
+    }
+    anim=requestAnimationFrame(f);
+  }
+  tabs.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;cur=[...tabs.children].indexOf(b);step=0;show()});
+  dots.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;step=[...dots.children].indexOf(b);show()});
+  q('.pv').addEventListener('click',()=>{if(step>0){step--;show()}});
+  q('.nx').addEventListener('click',()=>{if(step<LIST[cur].steps.length)step++;show()});
+  root.addEventListener('keydown',e=>{if(e.target.tagName==='INPUT')return;if(e.key==='ArrowRight')q('.nx').click();if(e.key==='ArrowLeft')q('.pv').click()});
+  slow.addEventListener('change',()=>{cancelAnimationFrame(anim);play()});
+  show();
+}
+viewer($('vw-golpes'),STROKES,false);
+viewer($('vw-leyendas'),LEG,true);
+
+/* ---------- Leyendas ---------- */
+const legends=[
+  {n:"Rafael Nadal",c:"España",i:"RN",s:22,f:["14 Roland Garros, récord en un mismo torneo","Oro olímpico individual en Pekín 2008","Se retiró en 2024"]},
+  {n:"Roger Federer",c:"Suiza",i:"RF",s:20,f:["8 títulos de Wimbledon","237 semanas seguidas como número 1","Se retiró en 2022"]},
+  {n:"Novak Djokovic",c:"Serbia",i:"ND",s:24,f:["10 Open de Australia","Más semanas como número 1 de la historia","Oro olímpico en París 2024"]},
+  {n:"Serena Williams",c:"Estados Unidos",i:"SW",s:23,f:["Récord de Grand Slams en la era Open","7 Open de Australia y 7 Wimbledon","Se retiró en 2022"]},
+  {n:"Steffi Graf",c:"Alemania",i:"SG",s:22,f:["Golden Slam en 1988: los 4 grandes y el oro olímpico","377 semanas como número 1","Famosa por su derecha"]},
+  {n:"Martina Navratilova",c:"Checoslovaquia y EE. UU.",i:"MN",s:18,f:["9 títulos de Wimbledon, récord","Maestra del saque y volea","Más de 300 semanas como número 1"]}
+];
+
+document.getElementById('cards').innerHTML=legends.map(l=>`
+  <article class="card">
+    <div class="top"><div class="badge">${l.i}</div><div><h3>${l.n}</h3><small>${l.c}</small></div></div>
+    <div class="body"><div class="big">${l.s}<span>Grand Slams</span></div><ul>${l.f.map(x=>`<li>${x}</li>`).join('')}</ul></div>
+  </article>`).join('');
+document.getElementById('bars').innerHTML=[...legends].sort((a,b)=>b.s-a.s).map(l=>`
+  <div class="row"><span>${l.n}</span><div class="track"><div class="fill" style="width:${l.s/24*100}%"></div></div><b>${l.s}</b></div>`).join('');
+
+/* ---------- Galería ---------- */
+const gal=[
+{
+"f": "fotos/wimbledon.jpg",
+"t": "Wimbledon",
+"d": "Pista central, Londres · hierba",
+"a": "Squeaky Knees from Cornwall, UK",
+"l": "CC BY 2.0",
+"lu": "https://creativecommons.org/licenses/by/2.0/",
+"u": "https://commons.wikimedia.org/wiki/File:Centre_Court_(26_June_2009,_Wimbledon).jpg"
+},
+{
+"f": "fotos/roland-garros.jpg",
+"t": "Roland Garros",
+"d": "Pista Philippe-Chatrier, París · tierra batida",
+"a": "Remi Mathis",
+"l": "CC BY-SA 4.0",
+"lu": "https://creativecommons.org/licenses/by-sa/4.0/",
+"u": "https://commons.wikimedia.org/wiki/File:Court_Philippe_Chatrier_2023_cropped.jpg"
+},
+{
+"f": "fotos/us-open.jpg",
+"t": "US Open",
+"d": "Estadio Arthur Ashe, Nueva York · pista dura",
+"a": "Beyond My Ken",
+"l": "CC BY-SA 4.0",
+"lu": "https://creativecommons.org/licenses/by-sa/4.0/",
+"u": "https://commons.wikimedia.org/wiki/File:2019_USTA_NTC_Court_4_and_Ashe_at_sunset.jpg"
+},
+{
+"f": "fotos/open-australia.jpg",
+"t": "Open de Australia",
+"d": "Rod Laver Arena, Melbourne · pista dura",
+"a": "Tourism Victoria from Australia",
+"l": "CC BY 2.0",
+"lu": "https://creativecommons.org/licenses/by/2.0/",
+"u": "https://commons.wikimedia.org/wiki/File:Australian_Open_2015_(15779711323).jpg"
+},
+{
+"f": "fotos/madrid.jpg",
+"t": "Mutua Madrid Open",
+"d": "Caja Mágica, Madrid · tierra batida",
+"a": "diego de martin",
+"l": "CC BY-SA 3.0",
+"lu": "https://creativecommons.org/licenses/by-sa/3.0/",
+"u": "https://commons.wikimedia.org/wiki/File:Panoramica_caja_magica.jpg"
+},
+{
+"f": "fotos/barcelona.jpg",
+"t": "Conde de Godó",
+"d": "Real Club de Tenis Barcelona · tierra batida",
+"a": "Alberto-g-rovi",
+"l": "CC BY-SA 3.0",
+"lu": "https://creativecommons.org/licenses/by-sa/3.0/",
+"u": "https://commons.wikimedia.org/wiki/File:Conde_de_godo-2009_(2).JPG"
+},
+{
+"f": "fotos/copa-davis.jpg",
+"t": "Copa Davis",
+"d": "Finales de 2019 en la Caja Mágica, Madrid",
+"a": "Miguelazo84",
+"l": "CC BY-SA 4.0",
+"lu": "https://creativecommons.org/licenses/by-sa/4.0/",
+"u": "https://commons.wikimedia.org/wiki/File:SpainCroatiaDavis2019.jpg"
+},
+{
+"f": "fotos/finales-atp.jpg",
+"t": "Finales ATP",
+"d": "Edición de 2014 en Londres, con Novak Djokovic",
+"a": "Michael Frey",
+"l": "CC BY-SA 3.0",
+"lu": "https://creativecommons.org/licenses/by-sa/3.0/",
+"u": "https://commons.wikimedia.org/wiki/File:2014-11-12_2014_ATP_World_Tour_Finals_Novak_Djokovic_forehand_by_Michael_Frey.jpg"
+}
+];
+const esc=v=>String(v).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+
+const sl=$('slides');
+sl.innerHTML=gal.map((g,i)=>`<figure class="slide"><img src="${esc(g.f)}" alt="${esc(g.t+', '+g.d)}" width="960" height="640"${i>1?' loading="lazy"':''}><figcaption><b>${esc(g.t)}</b><span>${esc(g.d)}</span><small>Foto: <a href="${esc(g.u)}">${esc(g.a)}</a> · <a href="${esc(g.lu)}">${esc(g.l)}</a> · Wikimedia Commons</small></figcaption></figure>`).join('');
+const go=d=>{const w=sl.querySelector('.slide').offsetWidth+18;sl.scrollBy({left:d*w,behavior:'smooth'})};
+$('prev').addEventListener('click',()=>go(-1));
+$('next').addEventListener('click',()=>go(1));
+sl.addEventListener('keydown',e=>{if(e.key==='ArrowLeft'){e.preventDefault();go(-1)}if(e.key==='ArrowRight'){e.preventDefault();go(1)}});
+}
+</script>
+</body>
+</html>
