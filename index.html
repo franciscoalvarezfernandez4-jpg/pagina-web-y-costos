@@ -105,6 +105,7 @@ nav ul a:hover{background:rgba(255,255,255,.14)}
 .vid{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 16px;border-radius:22px;background:#fff;color:#2a1240;font-weight:700;text-decoration:none;align-self:flex-start}
 .vid:hover{background:var(--ball)}
 .who{font-size:14px;color:#d8cbe6}
+.note2{font-size:13.5px!important;color:#d8cbe6!important;border-left:3px solid var(--ball);padding-left:10px}
 .slow input{width:22px;height:22px;accent-color:var(--ball)}
 [hidden]{display:none!important}
 
@@ -356,20 +357,21 @@ function geo(p){
 const seg=(a,b,w,c)=>`<line x1="${a[0].toFixed(1)}" y1="${a[1].toFixed(1)}" x2="${b[0].toFixed(1)}" y2="${b[1].toFixed(1)}" stroke="${c}" stroke-width="${w}" stroke-linecap="round"/>`;
 const SK='#e7b48f',SK2='#c9946f',SH='#ffffff',SH2='#e2e2e8',PU='#4b1f6f',PU2='#3a1758';
 function shoe(f,k,c){const a=Math.atan2(f[1]-k[1],f[0]-k[0])/D>95?180:0;return `<ellipse cx="${(f[0]+(a?-4:5)).toFixed(1)}" cy="${(f[1]-3).toFixed(1)}" rx="11" ry="5" fill="${c}"/>`}
-function feetInset(f,z){
+function feetInset(f,z,ox,oy){
   if(!f)return '';
+  if(ox!==undefined)return `<g transform="translate(${ox} ${oy})">${feetInset(f,z)}</g>`;
   if(z)f=f.map(([x,y,a])=>[x,104-y,-a]);
   const foot=([x,y,a],lab)=>`<g transform="translate(${x+10} ${y+10}) rotate(${a})"><ellipse rx="13" ry="6.5" fill="#fff" stroke="#2a1240" stroke-width="1.5"/><ellipse cx="7" rx="5" ry="5" fill="#d7e83b"/></g><text x="${x+10}" y="${y+10+(y<52?-12:20)}" text-anchor="middle" font-size="11" font-weight="700" fill="#2a1240">${lab}</text>`;
   return `<g><rect x="8" y="8" width="108" height="108" rx="12" fill="#f3eef8"/><text x="62" y="25" text-anchor="middle" font-size="11.5" font-weight="700" fill="#2a1240">Pies, desde arriba</text><path d="M100 38 v66" stroke="#2f8a50" stroke-width="2" stroke-dasharray="3 3"/><text x="106" y="112" font-size="10" fill="#2f8a50" font-weight="700" text-anchor="end">red →</text>${foot(f[0],z?'D':'I')}${foot(f[1],z?'I':'D')}</g>`;
 }
-function callout(g,hl){
+function callout(g,hl,pro){
   if(!hl)return '';
   const [part,label]=hl;
   const m={pies:[(g.f1[0]+g.f2[0])/2,(g.f1[1]+g.f2[1])/2-4],rodillas:g.k1,hombros:g.s,brazo:g.fh,mano:g.h,codo:g.e,raqueta:g.rc,impacto:g.ball||g.rc,bola:g.ball||g.rc,cabeza:g.hd}[part];
   const w=label.length*7.3+22;
   let lx=m[0]>250?m[0]-w-30:m[0]+30,ly=Math.max(m[1]-70,40);
   if(part==='pies'||part==='rodillas'){ly=m[1]-24-(part==='pies'?0:10);lx=m[0]>240?m[0]-w-50:m[0]+50;lx=Math.max(8,Math.min(lx,472-w))}
-  else{ly=14;lx=Math.max(124,Math.min(m[0]-w/2,472-w));if(m[1]<70)ly=Math.min(m[1]+40,250)}
+  else{ly=14;lx=Math.max(pro?8:124,Math.min(m[0]-w/2,472-w));if(m[1]<70)ly=Math.min(m[1]+40,250)}
   const cy=ly+15,cx=lx+w/2;
   return `<circle cx="${m[0].toFixed(1)}" cy="${m[1].toFixed(1)}" r="20" fill="none" stroke="#d7e83b" stroke-width="3.5" stroke-dasharray="6 4"/>`+
   `<line x1="${m[0].toFixed(1)}" y1="${m[1].toFixed(1)}" x2="${cx.toFixed(1)}" y2="${cy.toFixed(1)}" stroke="#d7e83b" stroke-width="2.5"/>`+
@@ -527,6 +529,165 @@ const LEG=[
 ]}
 ];
 
+/* ---------- Personaje realista calcado de vídeo (vista de la cámara lateral) ---------- */
+// Puntos marcados a mano sobre cada fotograma (píxeles del fotograma).
+// hd cabeza · sR/sL hombros · eR/eL codos · wR/wL muñecas · hR/hL caderas · kR/kL rodillas · aR/aL tobillos · tR/tL punta del pie
+// rt punta de la raqueta · rw anchura visible de la cara de la raqueta (0-1) · rb raqueta detrás del cuerpo · b bola
+const FED_RAW=[
+ {hd:[430,195],sR:[355,285],sL:[475,280],eR:[330,375],eL:[490,370],wR:[385,440],wL:[480,410],rt:[595,325],rw:.7,hR:[365,470],hL:[470,470],kR:[345,590],kL:[500,590],aR:[290,680],aL:[480,680],tR:[270,705],tL:[520,705],look:.3},
+ {hd:[510,180],sR:[445,270],sL:[560,255],eR:[405,305],eL:[560,262],wR:[378,335],wL:[425,240],rt:[455,125],rw:.55,rb:1,hR:[455,445],hL:[570,445],kR:[450,560],kL:[575,555],aR:[475,670],aL:[565,660],tR:[480,700],tL:[560,705],look:.5},
+ {hd:[515,185],sR:[450,285],sL:[575,255],eR:[405,300],eL:[575,265],wR:[352,300],wL:[410,215],rt:[440,110],rw:.5,rb:1,hR:[470,455],hL:[595,455],kR:[465,560],kL:[610,580],aR:[490,670],aL:[625,650],tR:[495,705],tL:[640,705],b:[1150,240],look:.55},
+ {hd:[540,210],sR:[480,300],sL:[605,275],eR:[450,335],eL:[580,268],wR:[360,318],wL:[455,222],rt:[312,145],rw:.4,rb:1,hR:[480,470],hL:[640,460],kR:[455,560],kL:[680,580],aR:[465,670],aL:[735,665],tR:[465,710],tL:[780,705],b:[1060,320],look:.6},
+ {hd:[575,180],sR:[520,250],sL:[650,240],eR:[475,330],eL:[640,262],wR:[405,385],wL:[585,282],rt:[205,330],rw:.3,hR:[560,445],hL:[690,445],kR:[525,570],kL:[710,580],aR:[480,665],aL:[740,660],tR:[445,705],tL:[760,700],b:[985,375],look:.6},
+ {hd:[585,160],sR:[525,245],sL:[690,225],eR:[480,330],eL:[735,250],wR:[440,395],wL:[785,295],rt:[228,425],rw:.6,hR:[575,420],hL:[690,420],kR:[540,540],kL:[715,555],aR:[490,640],aL:[715,655],tR:[455,700],tL:[720,705],b:[905,405],look:.55},
+ {hd:[595,150],sR:[570,215],sL:[690,200],eR:[585,280],eL:[745,230],wR:[580,335],wL:[810,262],rt:[372,445],rw:.6,hR:[575,410],hL:[695,410],kR:[530,540],kL:[690,545],aR:[490,630],aL:[700,650],tR:[465,700],tL:[705,705],b:[588,362],look:.15,d:330},
+ {hd:[600,140],sR:[590,210],sL:[655,208],eR:[690,228],eL:[720,242],wR:[790,200],wL:[762,226],rt:[978,90],rw:.5,hR:[570,410],hL:[660,410],kR:[545,530],kL:[655,525],aR:[495,640],aL:[660,650],tR:[470,700],tL:[670,705],b:[1150,330],look:.2,d:300},
+ {hd:[585,130],sR:[560,195],sL:[628,188],eR:[690,165],eL:[640,265],wR:[702,160],wL:[682,215],rt:[520,95],rw:.35,rb:1,hR:[545,395],hL:[625,395],kR:[520,520],kL:[615,530],aR:[460,630],aL:[600,645],tR:[440,705],tL:[610,705],look:.25,d:420}
+];
+const PRO_KEYS=['hd','sR','sL','eR','eL','wR','wL','rt','hR','hL','kR','kL','aR','aL','tR','tL','b'];
+function proNorm(raw){
+  // escala según la altura de la cabeza al suelo (la cámara hace zoom); centrado en las caderas; pies en el suelo
+  const d=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]);
+  return raw.map(f=>{
+    const s=248/(Math.max(f.tR[1],f.tL[1])-f.hd[1]);
+    const cx=(f.hR[0]+f.hL[0])/2,gy=Math.max(f.tR[1],f.tL[1]);
+    const o=Object.assign({},f);
+    for(const k of PRO_KEYS)if(f[k])o[k]=[214+(f[k][0]-cx)*s,314+(f[k][1]-gy)*s];
+    o.sc=s;return o;
+  });
+}
+const PRO_BG=`<rect width="480" height="330" fill="#3c4a3f"/>
+<rect width="480" height="64" fill="#5d5a55"/>
+<g stroke="#2b2f2b" stroke-width="1" opacity=".55">${Array.from({length:49},(_,i)=>`<line x1="${i*10}" y1="0" x2="${i*10+30}" y2="64"/><line x1="${i*10+30}" y1="0" x2="${i*10}" y2="64"/>`).join('')}</g>
+<rect y="64" width="480" height="8" fill="#6f8f6a"/>
+<rect y="72" width="480" height="150" fill="#2d5b3e"/>
+<rect y="214" width="480" height="8" fill="#244b33"/>
+<rect y="222" width="480" height="108" fill="#4f9a68"/>
+<rect y="222" width="480" height="30" fill="#4a9264"/>
+<line x1="0" y1="318" x2="480" y2="318" stroke="#f4f8f2" stroke-width="3"/>
+<text x="470" y="96" fill="#fff" font-family="Inter,sans-serif" font-size="13" font-weight="700" text-anchor="end">Red →</text>`;
+const pf=v=>v.toFixed(1);
+function taper(a,b,wa,wb,col,bul){
+  // miembro con volumen: forma ahusada con un abultamiento (músculo) y extremos redondeados
+  const dx=b[0]-a[0],dy=b[1]-a[1],L=Math.hypot(dx,dy)||1,nx=-dy/L,ny=dx/L,bu=bul||0;
+  const P=(p,k)=>`${pf(p[0]+nx*k)} ${pf(p[1]+ny*k)}`,m=[a[0]+dx*.4,a[1]+dy*.4];
+  return `<path d="M${P(a,wa/2)}Q${P(m,wa/2+bu)} ${P(b,wb/2)}L${P(b,-wb/2)}Q${P(m,-wa/2-bu*.5)} ${P(a,-wa/2)}Z" fill="${col}"/>`+
+   `<circle cx="${pf(a[0])}" cy="${pf(a[1])}" r="${pf(wa/2)}" fill="${col}"/><circle cx="${pf(b[0])}" cy="${pf(b[1])}" r="${pf(wb/2)}" fill="${col}"/>`;
+}
+const lerpP=(a,b,u)=>[a[0]+(b[0]-a[0])*u,a[1]+(b[1]-a[1])*u];
+const SKIN='#d9a07a',SKIN2='#b87c58',TEAL='#22b495',TEAL2='#178a72',YOKE='#3b3f46',SHORT='#7d8087',SHORT2='#64676e',SHOE='#25b6d2';
+function proRacket(f){
+  const w=f.wR,t=f.rt,L=Math.hypot(t[0]-w[0],t[1]-w[1]),a=Math.atan2(t[1]-w[1],t[0]-w[0])/D;
+  const hl=L*.46,hw=Math.max(5,L*.32*f.rw),cx=L-hl/2;
+  let s=`<g transform="translate(${pf(w[0])} ${pf(w[1])}) rotate(${pf(a)})">`;
+  s+=`<rect x="-4" y="-3.2" width="${pf(L*.3)}" height="6.4" rx="2" fill="#f2f2f2"/>`;
+  s+=`<path d="M${pf(L*.28)} -2.5L${pf(cx-hl/2+2)} ${pf(-hw/2*.7)}M${pf(L*.28)} 2.5L${pf(cx-hl/2+2)} ${pf(hw/2*.7)}" stroke="#2a2a2a" stroke-width="3" fill="none"/>`;
+  s+=`<clipPath id="rc${Math.round(a*10)}"><ellipse cx="${pf(cx)}" cy="0" rx="${pf(hl/2)}" ry="${pf(hw/2)}"/></clipPath>`;
+  s+=`<ellipse cx="${pf(cx)}" cy="0" rx="${pf(hl/2)}" ry="${pf(hw/2)}" fill="#e9eef0" fill-opacity=".18"/>`;
+  s+=`<g clip-path="url(#rc${Math.round(a*10)})" stroke="#f4f4f4" stroke-width=".7" opacity=".8">`;
+  for(let i=-4;i<=4;i++)s+=`<line x1="${pf(cx-hl/2)}" y1="${pf(i*hw/10)}" x2="${pf(cx+hl/2)}" y2="${pf(i*hw/10)}"/>`;
+  for(let i=-5;i<=5;i++)s+=`<line x1="${pf(cx+i*hl/12)}" y1="${pf(-hw/2)}" x2="${pf(cx+i*hl/12)}" y2="${pf(hw/2)}"/>`;
+  s+=`</g><ellipse cx="${pf(cx)}" cy="0" rx="${pf(hl/2)}" ry="${pf(hw/2)}" fill="none" stroke="#c8202a" stroke-width="3.4"/>`;
+  s+=`<ellipse cx="${pf(cx)}" cy="0" rx="${pf(hl/2)}" ry="${pf(hw/2)}" fill="none" stroke="#1b1b1b" stroke-width="1.2" stroke-dasharray="${pf(hl*.5)} ${pf(hl*.9)}"/>`;
+  return s+'</g>';
+}
+function proHead(f){
+  const c=f.hd,lk=f.look||0;
+  const x=c[0],y=c[1];
+  let s='';
+  s+=`<ellipse cx="${pf(x-1)}" cy="${pf(y-3)}" rx="12.5" ry="14" fill="#5a3a24"/>`; // pelo detrás
+  s+=`<ellipse cx="${pf(x)}" cy="${pf(y+1)}" rx="11" ry="13.8" fill="${SKIN}"/>`; // cara
+  s+=`<ellipse cx="${pf(x-10+lk*4)}" cy="${pf(y+1)}" rx="2.6" ry="4" fill="${SKIN2}"/>`; // oreja
+  s+=`<path d="M${pf(x-11)} ${pf(y-6)}q2 -11 12 -11q10 0 11 9q-5 -4 -11 -3q-6 0 -12 5z" fill="#5a3a24"/>`; // flequillo
+  s+=`<path d="M${pf(x-12)} ${pf(y-6)}q12 -5 24 -1l0 5q-12 -4 -24 1z" fill="#fafafa"/>`; // cinta
+  s+=`<path d="M${pf(x-13)} ${pf(y-4)}l-6 3l1 3l6 -3z" fill="#fafafa"/>`; // nudo de la cinta
+  const ex=x+lk*5;
+  s+=`<path d="M${pf(ex-6)} ${pf(y-1.5)}h4M${pf(ex+2)} ${pf(y-1.8)}h4" stroke="#3b2416" stroke-width="1.4" stroke-linecap="round"/>`; // cejas
+  s+=`<ellipse cx="${pf(ex-4)}" cy="${pf(y+1.5)}" rx="1.3" ry="1" fill="#2a1a10"/><ellipse cx="${pf(ex+4)}" cy="${pf(y+1.2)}" rx="1.3" ry="1" fill="#2a1a10"/>`;
+  s+=`<path d="M${pf(ex+.5)} ${pf(y+1)}l1.6 5l-2 .6" stroke="${SKIN2}" stroke-width="1.1" fill="none" stroke-linecap="round"/>`; // nariz
+  s+=`<path d="M${pf(ex-3)} ${pf(y+9)}q3 1.2 6 0" stroke="#8a4f3a" stroke-width="1.2" fill="none" stroke-linecap="round"/>`; // boca
+  s+=`<path d="M${pf(x-9)} ${pf(y+6)}q9 10 19 0q-2 8 -9.5 8.5q-7.5 -.5 -9.5 -8.5z" fill="#6b4a36" opacity=".25"/>`; // barba de un día
+  return s;
+}
+function drawPro(f,hl){
+  const sc=1;let o='';
+  const sh=[(f.sR[0]+f.sL[0])/2,(f.sR[1]+f.sL[1])/2],hp=[(f.hR[0]+f.hL[0])/2,(f.hR[1]+f.hL[1])/2];
+  // sombra en el suelo
+  o+=`<ellipse cx="${pf(hp[0])}" cy="317" rx="${pf(Math.abs(f.tL[0]-f.tR[0])/2+26)}" ry="7" fill="#1d3b27" opacity=".35"/>`;
+  if(f.b)o+=`<ellipse cx="${pf(f.b[0])}" cy="317" rx="6" ry="2.4" fill="#1d3b27" opacity=".3"/>`;
+  if(f.rb)o+=proRacket(f);
+  // piernas (pierna derecha = izquierda de la imagen)
+  const leg=(h,k,a,t,dark)=>{
+    let s=taper(h,k,23,16,dark?SKIN2:SKIN,4)+taper(k,a,15,9,dark?SKIN2:SKIN,5);
+    s+=taper(lerpP(k,a,.78),a,9.5,9,'#f5f5f5',0); // calcetín
+    // zapatilla: talón bajo el tobillo hasta la punta, con suela blanca y cordones
+    const heel=[a[0]-(t[0]-a[0])*.12,a[1]+5],toe=[t[0],t[1]-3];
+    s+=taper(heel,toe,14,11,SHOE,2);
+    s+=taper([heel[0],heel[1]+5],[toe[0],toe[1]+5],5,4.5,'#f2f2f2',0);
+    s+=`<path d="M${pf(lerpP(heel,toe,.35)[0])} ${pf(lerpP(heel,toe,.35)[1]-5)}L${pf(lerpP(heel,toe,.75)[0])} ${pf(lerpP(heel,toe,.75)[1]-4)}" stroke="#d7f23a" stroke-width="2.4" stroke-dasharray="2.5 1.6"/>`;
+    return s;
+  };
+  o+=leg(f.hR,f.kR,f.aR,f.tR,0)+leg(f.hL,f.kL,f.aL,f.tL,1);
+  // pantalón corto
+  const kRm=lerpP(f.hR,f.kR,.55),kLm=lerpP(f.hL,f.kL,.55);
+  o+=taper(f.hR,kRm,27,23,SHORT,1)+taper(f.hL,kLm,27,23,SHORT2,1);
+  o+=`<path d="M${pf(f.hR[0]-12)} ${pf(f.hR[1]-16)}L${pf(f.hL[0]+12)} ${pf(f.hL[1]-16)}L${pf(f.hL[0]+13)} ${pf(f.hL[1]+6)}L${pf((f.hR[0]+f.hL[0])/2)} ${pf(hp[1]+12)}L${pf(f.hR[0]-13)} ${pf(f.hR[1]+6)}Z" fill="${SHORT}"/>`;
+  o+=taper(lerpP(sh,f.hd,.05),lerpP(sh,f.hd,.62),12,11,SKIN2,0);
+  // torso con forma: hombros redondeados, cintura y camiseta por fuera
+  const sRo=lerpP(f.sL,f.sR,1.1),sLo=lerpP(f.sR,f.sL,1.1);
+  const hemR=[f.hR[0]-9,f.hR[1]-12],hemL=[f.hL[0]+9,f.hL[1]-12];
+  const wR=lerpP(sRo,hemR,.62),wL=lerpP(sLo,hemL,.62),cx=(wR[0]+wL[0])/2,inw=(p)=>[p[0]+(cx-p[0])*.08,p[1]];
+  const tor=`M${pf(sRo[0])} ${pf(sRo[1]+4)}Q${pf(sRo[0])} ${pf(sRo[1]-6)} ${pf(lerpP(sRo,sh,.4)[0])} ${pf(sh[1]-13)}L${pf(lerpP(sLo,sh,.4)[0])} ${pf(sh[1]-13)}Q${pf(sLo[0])} ${pf(sLo[1]-6)} ${pf(sLo[0])} ${pf(sLo[1]+4)}Q${pf(inw(wL)[0])} ${pf(inw(wL)[1])} ${pf(hemL[0])} ${pf(hemL[1])}Q${pf(cx)} ${pf((hemL[1]+hemR[1])/2+4)} ${pf(hemR[0])} ${pf(hemR[1])}Q${pf(inw(wR)[0])} ${pf(inw(wR)[1])} ${pf(sRo[0])} ${pf(sRo[1]+4)}Z`;
+  o+=`<clipPath id="tor"><path d="${tor}"/></clipPath><path d="${tor}" fill="${TEAL}"/>`;
+  const yk=lerpP(sh,hp,.3);
+  o+=`<g clip-path="url(#tor)"><rect x="${pf(Math.min(sRo[0],sLo[0])-20)}" y="${pf(sh[1]-30)}" width="${pf(Math.abs(sLo[0]-sRo[0])+40)}" height="${pf(yk[1]-sh[1]+30)}" fill="${YOKE}"/>`+
+     `<path d="M${pf(sLo[0]-2)} ${pf(sLo[1])}L${pf(hemL[0]-1)} ${pf(hemL[1]+4)}L${pf(hemL[0]-14)} ${pf(hemL[1]+4)}L${pf(lerpP(sLo,hemL,.3)[0]-10)} ${pf(lerpP(sLo,hemL,.3)[1])}Z" fill="${TEAL2}" opacity=".7"/></g>`;
+  // cuello y cabeza
+  o+=`<path d="M${pf(sh[0]-8)} ${pf(sh[1]-12)}q8 7 16 0" stroke="${TEAL2}" stroke-width="3" fill="none"/>`;
+  o+=proHead(f);
+  // brazos
+  const arm=(s,e,wr,band)=>{
+    let a=taper(s,e,14,11,SKIN,3)+taper(s,lerpP(s,e,.42),16,14,YOKE,1)+taper(e,wr,11,8,SKIN,3);
+    if(band)a+=taper(lerpP(e,wr,.72),wr,10,9.5,'#fafafa',0);
+    a+=`<ellipse cx="${pf(wr[0]+(wr[0]-e[0])*.18)}" cy="${pf(wr[1]+(wr[1]-e[1])*.18)}" rx="5.6" ry="5" fill="${SKIN}"/>`;
+    return a;
+  };
+  o+=arm(f.sL,f.eL,f.wL,0);
+  if(!f.rb)o+=proRacket(f);
+  o+=arm(f.sR,f.eR,f.wR,1);
+  if(f.b)o+=`<circle cx="${pf(f.b[0])}" cy="${pf(f.b[1])}" r="5" fill="#dff03a" stroke="#b8c82a" stroke-width="1"/>`;
+  // recuadro de los pies y etiqueta
+  const rcx=lerpP(f.wR,f.rt,.76);
+  const g={f1:f.tL,f2:f.tR,k1:f.kL,s:sh,fh:f.wL,h:f.wR,e:f.eR,rc:rcx,ball:f.b,hd:f.hd};
+  return o+feetInset(f.feet,false,356,200)+callout(g,hl,true);
+}
+function mixPro(A,B,u){
+  const a=A.g,b=B.g,o={rw:a.rw+(b.rw-a.rw)*u,rb:u<.5?a.rb:b.rb,look:(a.look||0)+((b.look||0)-(a.look||0))*u};
+  for(const k of PRO_KEYS)if(k!=='b')o[k]=lerpP(a[k],b[k],u);
+  o.b=a.b&&b.b?lerpP(a.b,b.b,u):(u<.5?a.b:b.b);
+  o.feet=a.feet&&b.feet?a.feet.map((f,i)=>[f[0]+(b.feet[i][0]-f[0])*u,f[1]+(b.feet[i][1]-f[1])*u,f[2]+(b.feet[i][2]-f[2])*u]):null;
+  return o;
+}
+const FED_FEET=[[[38,38,0],[38,66,0]],[[40,38,10],[34,66,60]],[[40,38,10],[30,68,80]],[[66,40,20],[28,68,85]],[[66,40,20],[28,68,85]],[[66,40,15],[28,68,70]],[[66,40,10],[30,66,40]],[[66,40,5],[34,62,20]],[[66,40,0],[40,60,10]]];
+const FED_F=proNorm(FED_RAW).map((f,i)=>Object.assign(f,{feet:FED_FEET[i]}));
+const FED_TXT=[
+ ['Posición de espera','Pies algo más separados que los hombros, rodillas flexionadas y el peso hacia delante. La raqueta está delante del cuerpo y la mano izquierda la sujeta por el cuello.',['rodillas','Rodillas flexionadas']],
+ ['Giro de hombros','Hombros y caderas giran a la vez. La mano izquierda empuja la raqueta hacia atrás por el cuello y el pie derecho se abre hacia el lateral.',['mano','La mano izquierda empuja la raqueta']],
+ ['Raqueta arriba','La raqueta sube con la cabeza hacia arriba, a la altura de la cabeza del jugador, con el codo derecho abajo y relajado. La mirada ya está en la bola.',['raqueta','Raqueta alta, cabeza arriba']],
+ ['El brazo izquierdo se estira','Suelta la raqueta y estira el brazo izquierdo, paralelo a la línea de fondo. Los hombros quedan girados del todo y el pie izquierdo da un paso: piernas muy abiertas y flexionadas.',['brazo','Brazo izquierdo estirado']],
+ ['La raqueta cae','La raqueta baja por detrás del cuerpo, con el brazo derecho casi estirado y la cara de la raqueta mirando al suelo. El brazo izquierdo se recoge sobre el pecho.',['raqueta','Cara de la raqueta hacia el suelo']],
+ ['Empieza el golpe','Las caderas giran hacia la bola y tiran del brazo. La raqueta se queda atrás y por debajo de la bola, retrasada respecto a la mano: así coge velocidad, como un látigo.',['raqueta','La raqueta va por detrás de la mano']],
+ ['Impacto','La bola se golpea delante y al lado del cuerpo, a la altura de la cintura, con el brazo casi recto. La cabeza queda totalmente quieta mirando el punto de impacto.',['impacto','Golpe delante del cuerpo']],
+ ['Extensión','La raqueta sigue la dirección de la bola, hacia delante y arriba. El brazo se estira hacia la red y el pecho ya mira hacia delante.',['raqueta','La raqueta acompaña la bola']],
+ ['Terminación','La raqueta se enrolla alrededor del cuerpo y acaba detrás del hombro izquierdo, con el codo derecho a la altura de la barbilla. El pie derecho termina apoyado sobre la punta.',['mano','Acaba sobre el hombro izquierdo']]
+];
+const FED_FH={id:'federer-derecha',name:'Federer · derecha',who:'Roger Federer · diestro',shot:'La derecha',pro:true,
+ video:yt('Roger Federer forehand slow motion'),
+ note:'Posiciones calcadas fotograma a fotograma de un vídeo de entrenamiento en cámara lenta, con la misma perspectiva de la cámara. El personaje es una ilustración.',
+ key:'Lo que hace especial la derecha de Federer: el brazo izquierdo estirado durante la preparación, la raqueta que cae por detrás de la mano y la cabeza quieta mirando el impacto mientras la raqueta termina detrás del hombro.',
+ steps:FED_F.map((f,i)=>[f,...FED_TXT[i]])};
+LEG.unshift(FED_FH);
+
 /* ---------- Visor (sirve para los golpes y para las leyendas) ---------- */
 const lerp=(a,b,u)=>a+(b-a)*u;
 const lang=(a,b,u)=>{let d=((b-a)%360+540)%360-180;return a+d*u};
@@ -544,17 +705,21 @@ function mix(A,B,u){
 const STAGE=`<rect width="480" height="330" fill="#5e2b87"/><rect y="0" width="480" height="150" fill="#4b1f6f"/><rect y="150" width="480" height="8" fill="#6b3d8f"/><rect y="158" width="480" height="172" fill="#2f8a50"/><rect y="300" width="480" height="30" fill="#257543"/><line x1="0" y1="300" x2="480" y2="300" stroke="#f4f8f2" stroke-width="3"/><rect x="462" y="232" width="7" height="70" fill="#2a1240"/><g stroke="#e9efe6" stroke-width="1.2" opacity=".7"><line x1="462" y1="246" x2="480" y2="246"/><line x1="462" y1="262" x2="480" y2="262"/><line x1="462" y1="278" x2="480" y2="278"/></g><text x="470" y="224" fill="#fff" font-family="Inter,sans-serif" font-size="13" font-weight="700" text-anchor="end">Red</text>`;
 function viewer(root,LIST,slowDefault){
   root.innerHTML=`<div class="tabs" role="tablist">${LIST.map((s,i)=>`<button role="tab" id="tab-${s.id}" aria-selected="${i===0}">${s.name}</button>`).join('')}</div>
-  <div class="viewer"><svg class="stage" viewBox="0 0 480 330" role="img" aria-label="Dibujo del jugador">${STAGE}<g class="fig"></g></svg>
+  <div class="viewer"><svg class="stage" viewBox="0 0 480 330" role="img" aria-label="Dibujo del jugador"><g class="bg">${STAGE}</g><g class="fig"></g></svg>
   <div class="panel"><div class="count"></div><div class="who" hidden></div><h3></h3><p></p><div class="key"></div>
+  <p class="note2" hidden></p>
   <a class="vid" hidden></a>
   <label class="slow" hidden><input type="checkbox" id="slow-${root.id}"${slowDefault?' checked':''}> Cámara lenta</label>
   <div class="nav2"><button class="pv">Anterior</button><button class="nx main">Siguiente</button></div><div class="dots"></div></div></div>`;
   const q=c=>root.querySelector(c),tabs=q('.tabs'),fig=q('.fig'),dots=q('.dots'),slow=q('.slow input');
-  const geos=LIST.map(s=>s.steps.map(([p])=>geo(p)));
+  const geos=LIST.map(s=>s.steps.map(([p])=>s.pro?p:geo(p)));
+  let bgNow='';
   let cur=0,step=0,anim=0;
   function show(){
     cancelAnimationFrame(anim);
     const S=LIST[cur],N=S.steps.length,film=step===N;
+    const bg=S.pro?PRO_BG:STAGE;if(bg!==bgNow){q('.bg').innerHTML=bg;bgNow=bg}
+    const nt=q('.note2');nt.hidden=!S.note;nt.textContent=S.note||'';
     [...tabs.children].forEach((b,i)=>b.setAttribute('aria-selected',i===cur));
     dots.innerHTML=S.steps.map((_,i)=>`<button class="${i===step?'on':i<step?'done':''}" aria-label="Paso ${i+1}">${i+1}</button>`).join('')+`<button class="film ${film?'on':''}">Golpe completo</button>`;
     q('.pv').disabled=step===0;
@@ -574,23 +739,24 @@ function viewer(root,LIST,slowDefault){
       q('.count').textContent=(S.shot?S.name:name)+' · paso '+(step+1)+' de '+N;
       q('h3').textContent=t;q('p').textContent=x;
       q('.key').innerHTML='<b>Fíjate en:</b> '+hl[1].toLowerCase();
-      fig.innerHTML=draw(geos[cur][step],hl);
+      fig.innerHTML=(S.pro?drawPro:draw)(geos[cur][step],hl);
     }
   }
   function play(){
-    const ks=LIST[cur].steps.map(([p],i)=>({p,g:geos[cur][i],d:p.d||520}));
+    const S=LIST[cur],dr=S.pro?drawPro:draw,mx=S.pro?mixPro:mix;
+    const ks=S.steps.map(([p],i)=>({p,g:geos[cur][i],d:p.d||520}));
     const k=slow.checked?2.6:1,tot=ks.slice(1).reduce((a,b)=>a+b.d,0)*k+900;
     const ease=u=>u<.5?2*u*u:1-((-2*u+2)**2)/2;
     let t0=null;
     function f(now){
       if(t0===null)t0=now;
       let t=now-t0-300;
-      if(reduce){fig.innerHTML=draw(ks[ks.length-1].g);return}
-      if(t<0)fig.innerHTML=draw(ks[0].g);
+      if(reduce){fig.innerHTML=dr(ks[ks.length-1].g);return}
+      if(t<0)fig.innerHTML=dr(ks[0].g);
       else{
         let i=1;
         while(i<ks.length&&t>ks[i].d*k){t-=ks[i].d*k;i++}
-        fig.innerHTML=i>=ks.length?draw(ks[ks.length-1].g):draw(mix(ks[i-1],ks[i],ease(t/(ks[i].d*k))));
+        fig.innerHTML=i>=ks.length?dr(ks[ks.length-1].g):dr(mx(ks[i-1],ks[i],ease(t/(ks[i].d*k))));
       }
       if(now-t0<tot)anim=requestAnimationFrame(f);
     }
