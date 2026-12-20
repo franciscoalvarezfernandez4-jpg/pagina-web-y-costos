@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://franciscoalvarezfernandez4-jpg.github.io/pagina-web-y-costos/sitemap.xml
